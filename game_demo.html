@@ -1,0 +1,2715 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>旺财的汉堡店</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { height: 100%; overflow: hidden; }
+  body {
+    color: #5D4037;
+    font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+    user-select: none;
+    -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-touch-callout: none;
+    overscroll-behavior: none;
+  }
+
+  /* ====== 背景层 ====== */
+  .bg-layer {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    overflow: hidden;
+  }
+  .bg-layer img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    filter: blur(2.5px) brightness(.92) saturate(1.15);
+    transform: scale(1.06);
+  }
+  .bg-layer::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse at center, transparent 0%, rgba(255,248,225,.15) 60%, rgba(255,248,225,.35) 100%);
+  }
+
+  /* ====== 视图系统 ====== */
+  .view {
+    position: relative;
+    z-index: 5;
+    display: none;
+    height: 100vh;
+    width: 100%;
+  }
+  .view.active { display: flex; }
+
+  /* ====== 启动遮罩(解决浏览器自动播放限制) ====== */
+  .start-overlay {
+    position: fixed; inset: 0;
+    z-index: 9999;
+    background: rgba(93,64,39,.55);
+    backdrop-filter: blur(6px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    animation: fadeIn .4s ease-out;
+  }
+  .start-overlay.hidden { display: none; }
+  .start-card {
+    background: linear-gradient(180deg, #FFF3E0, #FFE0B2);
+    border: 4px solid #FF9800;
+    border-radius: 28px;
+    padding: 40px 60px;
+    text-align: center;
+    box-shadow: 0 20px 60px rgba(0,0,0,.3);
+    animation: pop .4s cubic-bezier(.2,.8,.3,1.2);
+  }
+  .start-card .paw { font-size: 48px; animation: wag 1.2s ease-in-out infinite; }
+  .start-card h2 { color: #E65100; font-size: 24px; margin: 12px 0 8px; }
+  .start-card p { color: #5D4037; font-size: 14px; margin-bottom: 16px; }
+  .start-card .tap-hint {
+    display: inline-block;
+    padding: 12px 32px;
+    background: linear-gradient(180deg, #FFD54F, #FF9800);
+    color: #fff;
+    font-weight: 800;
+    font-size: 16px;
+    border-radius: 999px;
+    border: 2px solid #F57C00;
+    box-shadow: 0 6px 16px rgba(255,152,0,.4);
+    animation: pulse 1.5s ease-in-out infinite;
+  }
+  @keyframes pulse {
+    0%,100% { transform: scale(1); }
+    50% { transform: scale(1.06); }
+  }
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+  /* ====== 全局音频按钮(所有视图可见) ====== */
+  .global-audio-btn {
+    position: fixed;
+    bottom: max(18px, env(safe-area-inset-bottom));
+    right: max(18px, env(safe-area-inset-right));
+    z-index: 9000;
+    width: 44px; height: 44px;
+    border-radius: 50%;
+    background: #fff;
+    border: 2.5px solid #FF9800;
+    box-shadow: 0 4px 14px rgba(255,152,0,.35);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: transform .15s;
+  }
+  .global-audio-btn:hover { transform: scale(1.1); }
+  .global-audio-btn svg { width: 20px; height: 20px; }
+
+  /* ========================================================
+     主菜单视图
+     ======================================================== */
+  #menuView {
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 30px;
+    padding: 40px 20px;
+  }
+  .menu-logo {
+    text-align: center;
+    animation: floatIn .8s ease-out;
+    background: rgba(255, 248, 225, 0.88);
+    backdrop-filter: blur(10px);
+    padding: 36px 56px 28px;
+    border-radius: 32px;
+    border: 4px solid #FF9800;
+    box-shadow: 0 12px 40px rgba(93,64,39,.25), inset 0 2px 0 rgba(255,255,255,.6);
+    position: relative;
+  }
+  /* 卡片上的小爪印装饰 */
+  .menu-logo::before,
+  .menu-logo::after {
+    content: "🐾";
+    position: absolute;
+    font-size: 22px;
+    opacity: .35;
+  }
+  .menu-logo::before { top: 12px; left: 18px; transform: rotate(-20deg); }
+  .menu-logo::after { bottom: 12px; right: 18px; transform: rotate(15deg); }
+  @keyframes floatIn {
+    from { opacity: 0; transform: translateY(-30px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .menu-logo .paw {
+    font-size: 64px;
+    filter: drop-shadow(0 4px 8px rgba(255,152,0,.4));
+    animation: wag 2.5s ease-in-out infinite;
+  }
+  @keyframes wag {
+    0%, 100% { transform: rotate(-8deg); }
+    50% { transform: rotate(8deg); }
+  }
+  .menu-logo h1 {
+    font-size: 48px;
+    font-weight: 900;
+    color: #E65100;
+    text-shadow: 0 2px 0 #fff, 0 4px 10px rgba(255,152,0,.3);
+    letter-spacing: 2px;
+    margin-top: 6px;
+  }
+  .menu-logo .subtitle {
+    font-size: 15px;
+    color: #6D4C41;
+    margin-top: 8px;
+    font-weight: 700;
+    background: #FFF3E0;
+    display: inline-block;
+    padding: 4px 16px;
+    border-radius: 999px;
+    border: 2px solid #FFB74D;
+  }
+  .menu-buttons {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    width: 260px;
+    animation: floatIn 1s ease-out .2s both;
+  }
+  .menu-btn {
+    padding: 16px 28px;
+    background: linear-gradient(180deg, #FFD54F, #FF9800);
+    color: #fff;
+    font-weight: 800;
+    font-size: 18px;
+    border: 3px solid #F57C00;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: transform .15s, box-shadow .15s;
+    text-shadow: 0 1px 2px rgba(0,0,0,.15);
+    box-shadow: 0 6px 16px rgba(255,152,0,.35);
+    letter-spacing: 1px;
+  }
+  .menu-btn:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 10px 24px rgba(255,152,0,.5);
+  }
+  .menu-btn:active { transform: translateY(0); }
+  .menu-btn.ghost {
+    background: linear-gradient(180deg, #fff, #FFF3E0);
+    color: #E65100;
+    border-color: #FFB74D;
+    text-shadow: none;
+  }
+  .menu-footer {
+    position: absolute;
+    bottom: 16px;
+    font-size: 12px;
+    color: #8D6E63;
+    opacity: .7;
+  }
+
+  /* ========================================================
+     关卡选择视图
+     ======================================================== */
+  #levelSelectView {
+    flex-direction: column;
+    padding: 20px;
+    overflow-y: auto;
+  }
+  .ls-header {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 20px;
+    flex-shrink: 0;
+  }
+  .ls-back {
+    width: 44px; height: 44px;
+    background: #fff;
+    border: 3px solid #FFB74D;
+    border-radius: 50%;
+    cursor: pointer;
+    font-size: 18px;
+    color: #E65100;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: transform .15s;
+  }
+  .ls-back:hover { transform: scale(1.1); }
+  .ls-title {
+    font-size: 26px;
+    font-weight: 900;
+    color: #E65100;
+    text-shadow: 0 1px 0 #fff;
+  }
+  .ls-summary {
+    margin-left: auto;
+    display: flex;
+    gap: 12px;
+  }
+  .ls-summary .pill {
+    background: #fff;
+    border: 2px solid #FFB74D;
+    border-radius: 999px;
+    padding: 6px 14px;
+    font-size: 13px;
+    font-weight: 700;
+    color: #5D4037;
+    box-shadow: 0 2px 6px rgba(255,152,0,.15);
+  }
+  .ls-summary .pill .v { color: #E65100; font-weight: 800; }
+
+  .ls-stages {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    flex: 1;
+  }
+  .ls-stage {
+    background: rgba(255,255,255,.7);
+    border-radius: 16px;
+    padding: 16px;
+    backdrop-filter: blur(6px);
+    border: 2px solid #FFE0B2;
+  }
+  .ls-stage-title {
+    font-size: 16px;
+    font-weight: 800;
+    color: #E65100;
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .ls-stage-title .badge {
+    background: #FF9800;
+    color: #fff;
+    font-size: 11px;
+    padding: 2px 10px;
+    border-radius: 999px;
+  }
+  .ls-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+  }
+  .ls-cell {
+    aspect-ratio: 1;
+    border-radius: 16px;
+    border: 3px solid #FFB74D;
+    background: #fff;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    transition: transform .15s, box-shadow .15s, border-color .15s;
+    position: relative;
+    box-shadow: 0 3px 8px rgba(255,152,0,.12);
+  }
+  .ls-cell:hover:not(.locked) {
+    transform: translateY(-4px) scale(1.03);
+    border-color: #FF9800;
+    box-shadow: 0 8px 20px rgba(255,152,0,.35);
+  }
+  .ls-cell.locked {
+    opacity: .4;
+    cursor: not-allowed;
+    background: #F5F5F5;
+  }
+  .ls-cell.done {
+    background: linear-gradient(180deg, #C8E6C9, #A5D6A7);
+    border-color: #4CAF50;
+  }
+  .ls-cell .lv-num { font-size: 22px; font-weight: 900; color: #E65100; }
+  .ls-cell.locked .lv-num { color: #BCAAA4; }
+  .ls-cell .lv-name { font-size: 10px; color: #8D6E63; text-align: center; padding: 0 4px; line-height: 1.2; }
+  .ls-cell .lv-stars { font-size: 11px; }
+  .ls-cell .lock-icon { font-size: 20px; }
+
+  /* ========================================================
+     游戏视图
+     ======================================================== */
+  #gameView {
+    flex-direction: column;
+  }
+  .topbar {
+    height: 52px;
+    background: linear-gradient(180deg, #FFF3E0 0%, #FFE0B2 100%);
+    border-bottom: 3px solid #FF9800;
+    display: flex;
+    align-items: center;
+    padding: 0 16px;
+    gap: 12px;
+    box-shadow: 0 4px 12px rgba(255,152,0,.2);
+    flex-shrink: 0;
+  }
+  .topbar .back-btn {
+    width: 38px; height: 38px;
+    background: #fff;
+    border: 2px solid #FFB74D;
+    border-radius: 50%;
+    cursor: pointer;
+    font-size: 16px;
+    color: #E65100;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: transform .15s;
+  }
+  .topbar .back-btn:hover { transform: scale(1.1); }
+  .topbar .stat {
+    display: flex; align-items: center; gap: 5px;
+    padding: 5px 12px;
+    background: #fff;
+    border: 2px solid #FFB74D;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 600;
+    box-shadow: 0 2px 6px rgba(255,152,0,.15);
+  }
+  .topbar .stat .val { color: #E65100; font-weight: 800; }
+  .topbar .stats { display: flex; gap: 8px; }
+  .topbar .audio-btn {
+    width: 38px; height: 38px;
+    background: #fff;
+    border: 2px solid #FFB74D;
+    border-radius: 50%;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: transform .15s;
+  }
+  .topbar .audio-btn:hover { transform: scale(1.1); }
+  .topbar .audio-btn svg { width: 18px; height: 18px; }
+
+  /* 关卡信息条 */
+  .level-info {
+    background: rgba(255,255,255,.85);
+    padding: 8px 16px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex-wrap: wrap;
+    box-shadow: 0 2px 6px rgba(255,152,0,.1);
+    backdrop-filter: blur(6px);
+    flex-shrink: 0;
+    border-bottom: 2px solid #FFE0B2;
+  }
+  .level-info .lv-title { font-weight: 800; color: #E65100; font-size: 14px; }
+  .level-info .lv-meta { display: flex; gap: 10px; font-size: 12px; color: #8D6E63; }
+  .level-info .timer-bar {
+    margin-left: auto;
+    min-width: 140px;
+    height: 18px;
+    background: #FFF3E0;
+    border-radius: 10px;
+    overflow: hidden;
+    position: relative;
+    border: 2px solid #FFB74D;
+  }
+  .level-info .timer-bar.hidden { display: none; }
+  .timer-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #4CAF50, #FFEB3B);
+    transition: width .1s linear;
+    border-radius: 8px;
+  }
+  .timer-fill.warn { background: linear-gradient(90deg, #FFEB3B, #FF9800); }
+  .timer-fill.danger { background: linear-gradient(90deg, #FF9800, #F44336); }
+  .timer-text {
+    position: absolute;
+    top: 50%; left: 50%;
+    transform: translate(-50%,-50%);
+    font-size: 10px;
+    font-weight: 700;
+    color: #5D4037;
+    text-shadow: 0 0 4px rgba(255,255,255,.8);
+  }
+
+  /* 游戏舞台 */
+  .game-stage {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    padding: 12px 16px 0;
+    overflow: hidden;
+    min-height: 0;
+  }
+  .belt-zone {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 1fr 1.1fr 1fr;
+    align-items: center;
+    min-height: 0;
+    position: relative;
+  }
+
+  /* 顾客气泡 */
+  .speech {
+    position: relative;
+    background: rgba(255,255,255,.97);
+    backdrop-filter: blur(4px);
+    color: #5D4037;
+    padding: 12px 18px;
+    border-radius: 20px;
+    max-width: 250px;
+    width: max-content;
+    font-size: 13px;
+    line-height: 1.55;
+    box-shadow: 0 8px 24px rgba(93,64,39,.22), 0 0 0 3px #FFB74D;
+    animation: pop .3s ease-out;
+    text-align: center;
+    border: 2.5px solid #FF9800;
+    margin-bottom: 14px;
+    z-index: 8;
+  }
+  @keyframes pop {
+    0% { transform: scale(.85) translateY(8px); opacity: 0; }
+    100% { transform: scale(1) translateY(0); opacity: 1; }
+  }
+  .speech::after {
+    content: ""; position: absolute;
+    bottom: -12px; left: 50%;
+    transform: translateX(-50%);
+    border: 12px solid transparent;
+    border-top-color: #FF9800; border-bottom: 0;
+  }
+  .speech::before {
+    content: ""; position: absolute;
+    bottom: -8px; left: 50%;
+    transform: translateX(-50%);
+    border: 10px solid transparent;
+    border-top-color: #fff; border-bottom: 0;
+    z-index: 1;
+  }
+  .speech .en { font-weight: 700; }
+  .speech .zh {
+    margin-top: 5px;
+    color: #8D6E63;
+    font-size: 12px;
+    border-top: 1px dashed #FFB74D;
+    padding-top: 5px;
+  }
+  .speech .zh.hidden {
+    display: none;
+  }
+  .speech .zh-lock {
+    margin-top: 5px;
+    color: #FF9800;
+    font-size: 11px;
+    font-weight: 600;
+    border-top: 1px dashed #FFB74D;
+    padding-top: 5px;
+  }
+  .speech .review { font-style: italic; color: #6D4C41; }
+  .speech.hidden { display: none; }
+  .speech .en.typing::after,
+  .speech .zh.typing::after {
+    content: "▌"; color: #FF9800;
+    animation: blink .5s step-end infinite;
+    margin-left: 2px;
+  }
+  @keyframes blink { 50% { opacity: 0; } }
+
+  /* 工作台 */
+  .workstation {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    height: 100%;
+    position: relative;
+    z-index: 5;
+    padding-bottom: 24px;
+  }
+  .workstation-label {
+    position: absolute; top: 8px;
+    color: #E65100; font-size: 10px;
+    font-weight: 700; letter-spacing: 2px;
+    background: #FFF3E0;
+    padding: 3px 10px;
+    border-radius: 12px;
+    border: 1.5px solid #FFB74D;
+  }
+  .assembly {
+    position: relative;
+    width: 160px;
+    height: 100%;
+    max-height: 260px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    transition: transform .8s cubic-bezier(.4,0,.6,1);
+  }
+  .assembly.sending { transform: translateX(180%); }
+  .assembly.sent { opacity: 0; transform: translateX(180%) scale(.4); }
+  .assembly-stack {
+    position: relative;
+    width: 120px;
+    height: 100%;
+  }
+  .ingredient-layer {
+    position: absolute;
+    left: 50%; bottom: 0;
+    width: 100px; height: 100px;
+    transform: translateX(-50%);
+    transition: filter .18s ease;
+    cursor: pointer;
+    pointer-events: auto;
+    filter: drop-shadow(0 3px 5px rgba(93,64,39,.25));
+  }
+  .ingredient-layer:hover {
+    filter: drop-shadow(0 6px 14px rgba(255,152,0,.5)) drop-shadow(0 0 10px rgba(255,193,7,.4));
+    z-index: 999 !important;
+  }
+  .ingredient-layer img {
+    width: 100%; height: 100%;
+    object-fit: contain; display: block;
+    pointer-events: none;
+  }
+  @keyframes drop-in {
+    0%   { transform: translate(-50%, -30px) scale(.85); opacity: 0; }
+    70%  { transform: translate(-50%, 3px) scale(1.03); opacity: 1; }
+    100% { transform: translate(-50%, 0) scale(1); opacity: 1; }
+  }
+  .ingredient-layer.new { animation: drop-in .3s cubic-bezier(.2,.8,.3,1.2); }
+  .assembly-empty {
+    position: absolute;
+    bottom: 0; left: 50%;
+    transform: translateX(-50%);
+    color: #FFB74D;
+    font-size: 11px;
+    font-weight: 600;
+    white-space: nowrap;
+    pointer-events: none;
+    background: #fff;
+    padding: 4px 12px;
+    border-radius: 12px;
+    border: 1.5px dashed #FFB74D;
+  }
+  .work-table {
+    position: absolute;
+    bottom: 0; left: 50%;
+    transform: translateX(-50%);
+    width: 200px; height: 16px;
+    background: linear-gradient(180deg, #FFB74D 0%, #E65100 100%);
+    border-radius: 6px;
+    border: 2px solid #BF360C;
+    box-shadow: 0 6px 16px rgba(93,64,39,.3);
+  }
+
+  /* 传送带 */
+  .conveyor {
+    position: relative;
+    z-index: 1;
+    height: 56px;
+    align-self: center;
+    background: linear-gradient(180deg, #FFF9C4 0%, #FFF176 50%, #FDD835 100%);
+    border-top: 3px solid #F9A825;
+    border-bottom: 3px solid #F57F17;
+    border-radius: 8px;
+    overflow: hidden;
+    box-shadow: inset 0 4px 8px rgba(255,193,7,.3), 0 4px 12px rgba(255,152,0,.25);
+  }
+  .conveyor::before {
+    content: ""; position: absolute; inset: 0;
+    background: repeating-linear-gradient(90deg, rgba(255,193,7,.4) 0 28px, rgba(255,235,59,.5) 28px 56px);
+    animation: belt-move .6s linear infinite;
+  }
+  .conveyor.running::before { animation-play-state: running; }
+  .conveyor.idle::before { animation-play-state: paused; opacity: .6; }
+  @keyframes belt-move {
+    0% { background-position: 0 0; }
+    100% { background-position: 56px 0; }
+  }
+  .conveyor .roller {
+    position: absolute; top: 50%;
+    width: 36px; height: 36px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #FFCC80, #F57C00);
+    border: 3px solid #BF360C;
+    transform: translateY(-50%);
+    z-index: 2;
+    box-shadow: 0 2px 6px rgba(93,64,39,.3);
+  }
+  .conveyor .roller.left { left: -18px; }
+  .conveyor .roller.right { right: -18px; }
+  .conveyor .roller::before {
+    content: ""; position: absolute; inset: 5px;
+    border-radius: 50%;
+    background: repeating-conic-gradient(#FF9800 0 30deg, #FFE082 30deg 60deg);
+  }
+  .conveyor.running .roller { animation: spin .5s linear infinite; }
+  .conveyor.idle .roller { animation: none; }
+  @keyframes spin { to { transform: translateY(-50%) rotate(360deg); } }
+
+  /* 客户立绘 */
+  .customer-spot {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    height: 100%;
+    position: relative;
+    padding-bottom: 24px;
+  }
+  .customer-label {
+    position: absolute; bottom: 4px;
+    color: #E65100; font-size: 10px;
+    font-weight: 700; letter-spacing: 2px;
+    background: #FFF3E0;
+    padding: 3px 10px;
+    border-radius: 12px;
+    border: 1.5px solid #FFB74D;
+  }
+  .character {
+    width: 110px; height: 140px;
+    border-radius: 16px;
+    background: rgba(255,255,255,.85);
+    border: 3px dashed #FFB74D;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    overflow: hidden;
+    position: relative;
+    flex-shrink: 0;
+    transition: opacity .3s, transform .3s;
+    box-shadow: 0 6px 18px rgba(93,64,39,.18);
+  }
+  .character img {
+    width: 100%; height: 100%;
+    object-fit: contain; display: block;
+  }
+  .character.empty::after {
+    content: "等待顾客...";
+    position: absolute;
+    color: #FFB74D;
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .character.entering { animation: walk-in .4s ease-out; }
+  .character.leaving { animation: walk-out .4s ease-in forwards; }
+  @keyframes walk-in {
+    0% { transform: translateX(50px); opacity: 0; }
+    100% { transform: translateX(0); opacity: 1; }
+  }
+  @keyframes walk-out {
+    0% { transform: translateX(0); opacity: 1; }
+    100% { transform: translateX(50px); opacity: 0; }
+  }
+
+  /* 控制按钮 */
+  .controls {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    padding: 10px 0 6px;
+    flex-shrink: 0;
+  }
+  .btn {
+    padding: 9px 20px;
+    background: linear-gradient(180deg, #FFD54F, #FF9800);
+    color: #fff;
+    font-weight: 800;
+    font-size: 13px;
+    border: 2px solid #F57C00;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: transform .15s, box-shadow .15s, opacity .15s;
+    white-space: nowrap;
+    text-shadow: 0 1px 2px rgba(0,0,0,.15);
+    box-shadow: 0 4px 12px rgba(255,152,0,.35);
+  }
+  .btn:hover:not(:disabled) {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 18px rgba(255,152,0,.5);
+  }
+  .btn:active:not(:disabled) { transform: translateY(0); }
+  .btn:disabled { opacity: .4; cursor: not-allowed; }
+  .btn.ghost {
+    background: linear-gradient(180deg, #fff, #FFF3E0);
+    color: #E65100;
+    border-color: #FFB74D;
+    text-shadow: none;
+    box-shadow: 0 3px 8px rgba(255,152,0,.2);
+  }
+  .btn.danger {
+    background: linear-gradient(180deg, #EF5350, #C62828);
+    border-color: #B71C1C;
+    box-shadow: 0 4px 12px rgba(198,40,40,.35);
+  }
+
+  /* 食材仓库 */
+  .pantry {
+    background: linear-gradient(180deg, rgba(255,243,224,.96) 0%, rgba(255,224,178,.96) 100%);
+    border-top: 3px solid #FF9800;
+    padding: 10px 16px 12px;
+    overflow-y: auto;
+    backdrop-filter: blur(8px);
+    flex-shrink: 0;
+    max-height: 170px;
+  }
+  .pantry-title {
+    font-size: 11px;
+    color: #E65100;
+    margin-bottom: 6px;
+    letter-spacing: 2px;
+    font-weight: 700;
+  }
+  .pantry-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
+    gap: 8px;
+  }
+  .ing {
+    background: #fff;
+    border: 2px solid #FFE0B2;
+    border-radius: 14px;
+    padding: 3px;
+    cursor: pointer;
+    transition: transform .15s, border-color .15s, box-shadow .15s;
+    text-align: center;
+    position: relative;
+    box-shadow: 0 2px 6px rgba(255,152,0,.12);
+  }
+  .ing:hover {
+    border-color: #FF9800;
+    transform: translateY(-4px) rotate(-2deg);
+    box-shadow: 0 8px 20px rgba(255,152,0,.35);
+  }
+  .ing:active { transform: translateY(-1px) scale(.96); }
+  .ing img {
+    width: 100%; aspect-ratio: 1;
+    object-fit: contain; display: block;
+  }
+  .ing .name { font-size: 10px; color: #5D4037; font-weight: 700; }
+  .ing .en { font-size: 8px; color: #8D6E63; }
+  .ing.placeholder {
+    background: repeating-linear-gradient(45deg, #fff 0 6px, #FFF8E1 6px 12px);
+  }
+  .ing.placeholder::after {
+    content: "暂缺";
+    position: absolute;
+    top: 2px; right: 4px;
+    font-size: 8px;
+    color: #FFB74D;
+    font-weight: 700;
+  }
+
+  /* ========================================================
+     成就视图
+     ======================================================== */
+  #achievementView {
+    flex-direction: column;
+    padding: 20px;
+    overflow-y: auto;
+  }
+  .ach-header {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 20px;
+    flex-shrink: 0;
+  }
+  .ach-title {
+    font-size: 26px;
+    font-weight: 900;
+    color: #E65100;
+    text-shadow: 0 1px 0 #fff;
+  }
+
+  /* 头衔进度卡片 */
+  .title-progress {
+    background: rgba(255,255,255,.85);
+    border-radius: 16px;
+    padding: 20px;
+    margin-bottom: 20px;
+    border: 2px solid #FFB74D;
+    backdrop-filter: blur(6px);
+    box-shadow: 0 4px 12px rgba(255,152,0,.12);
+  }
+  .tp-current {
+    text-align: center;
+    margin-bottom: 16px;
+  }
+  .tp-current .label { font-size: 12px; color: #8D6E63; }
+  .tp-current .title-name {
+    font-size: 28px;
+    font-weight: 900;
+    color: #E65100;
+    text-shadow: 0 2px 0 #fff;
+  }
+  .tp-track {
+    display: flex;
+    justify-content: space-between;
+    position: relative;
+    padding: 0 10px;
+  }
+  .tp-track::before {
+    content: "";
+    position: absolute;
+    top: 14px; left: 10%; right: 10%;
+    height: 4px;
+    background: #FFE0B2;
+    border-radius: 2px;
+    z-index: 0;
+  }
+  .tp-track::after {
+    content: "";
+    position: absolute;
+    top: 14px; left: 10%;
+    width: var(--progress, 0%);
+    height: 4px;
+    background: linear-gradient(90deg, #FF9800, #FFD54F);
+    border-radius: 2px;
+    z-index: 1;
+    transition: width .5s;
+  }
+  .tp-node {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    flex: 1;
+  }
+  .tp-dot {
+    width: 28px; height: 28px;
+    border-radius: 50%;
+    background: #fff;
+    border: 3px solid #FFB74D;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-weight: 800;
+    color: #BCAAA4;
+  }
+  .tp-node.done .tp-dot {
+    background: #FF9800;
+    border-color: #F57C00;
+    color: #fff;
+  }
+  .tp-node.current .tp-dot {
+    background: #FFD54F;
+    border-color: #FF9800;
+    color: #E65100;
+    box-shadow: 0 0 12px rgba(255,152,0,.5);
+    transform: scale(1.15);
+  }
+  .tp-name { font-size: 10px; color: #8D6E63; text-align: center; font-weight: 600; }
+  .tp-node.done .tp-name { color: #E65100; font-weight: 800; }
+
+  /* 统计卡片 */
+  .ach-stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+  .ach-stat-card {
+    background: rgba(255,255,255,.85);
+    border-radius: 14px;
+    padding: 14px;
+    text-align: center;
+    border: 2px solid #FFE0B2;
+    backdrop-filter: blur(6px);
+  }
+  .ach-stat-card .num {
+    font-size: 28px;
+    font-weight: 900;
+    color: #E65100;
+  }
+  .ach-stat-card .lbl {
+    font-size: 11px;
+    color: #8D6E63;
+    margin-top: 2px;
+  }
+
+  /* 关卡星数总览 */
+  .ach-section-title {
+    font-size: 16px;
+    font-weight: 800;
+    color: #E65100;
+    margin-bottom: 12px;
+  }
+  .ach-map {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 10px;
+    margin-bottom: 20px;
+  }
+  .ach-node {
+    aspect-ratio: 1;
+    border-radius: 14px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    text-align: center;
+    border: 2px solid #FFB74D;
+    background: #fff;
+    color: #8D6E63;
+    position: relative;
+    transition: transform .2s;
+    gap: 2px;
+  }
+  .ach-node.done { background: linear-gradient(180deg, #C8E6C9, #A5D6A7); border-color: #4CAF50; }
+  .ach-node.current { background: #FFE0B2; border-color: #FF9800; box-shadow: 0 0 12px rgba(255,152,0,.4); }
+  .ach-node.locked { opacity: .4; }
+  .ach-node .ach-lv { font-weight: 800; font-size: 14px; color: #E65100; }
+  .ach-node .ach-stars { font-size: 10px; }
+
+  /* ========================================================
+     全局弹窗:旺财面板 / 关卡完成 / Toast
+     ======================================================== */
+  .wangcai-overlay {
+    position: fixed; inset: 0;
+    background: rgba(93,64,39,.4);
+    backdrop-filter: blur(4px);
+    z-index: 2000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .wangcai-overlay.hidden { display: none; }
+  .wangcai-panel {
+    background: #FFF8E1;
+    border-radius: 20px;
+    width: 90%; max-width: 460px;
+    max-height: 70vh;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 20px 60px rgba(0,0,0,.3);
+    border: 3px solid #FF9800;
+  }
+  .wangcai-header {
+    display: flex; align-items: center; gap: 10px;
+    padding: 14px 18px;
+    border-bottom: 2px solid #FFB74D;
+    background: #FFE0B2;
+    border-radius: 17px 17px 0 0;
+  }
+  .wangcai-avatar { font-size: 28px; }
+  .wangcai-name { font-weight: 800; color: #E65100; flex: 1; }
+  .wangcai-close {
+    background: none; border: none;
+    font-size: 18px; color: #E65100;
+    cursor: pointer; padding: 4px 8px;
+    border-radius: 8px;
+  }
+  .wangcai-close:hover { background: rgba(255,152,0,.2); }
+  .wangcai-chat {
+    flex: 1; overflow-y: auto;
+    padding: 16px;
+    display: flex; flex-direction: column;
+    gap: 10px;
+    min-height: 180px;
+  }
+  .wangcai-msg {
+    max-width: 85%;
+    padding: 10px 14px;
+    border-radius: 14px;
+    font-size: 13px;
+    line-height: 1.6;
+    animation: pop .2s ease-out;
+    white-space: pre-wrap;
+  }
+  .wangcai-msg.npc {
+    background: #fff;
+    border: 2px solid #FFB74D;
+    color: #5D4037;
+    align-self: flex-start;
+  }
+  .wangcai-msg.user {
+    background: #FF9800;
+    color: #fff;
+    align-self: flex-end;
+  }
+  .wangcai-input-row {
+    display: flex; gap: 8px;
+    padding: 12px 16px;
+    border-top: 2px solid #FFB74D;
+  }
+  .wangcai-input-row input {
+    flex: 1;
+    border: 2px solid #FFB74D;
+    border-radius: 10px;
+    padding: 8px 12px;
+    font-size: 13px;
+    outline: none;
+    background: #fff;
+  }
+  .wangcai-input-row input:focus { border-color: #FF9800; }
+  .wangcai-input-row .btn { padding: 8px 16px; }
+
+  /* 关卡完成弹窗 */
+  .level-complete {
+    position: fixed; inset: 0;
+    background: rgba(93,64,39,.5);
+    backdrop-filter: blur(6px);
+    z-index: 3000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .level-complete.hidden { display: none; }
+  .lc-panel {
+    background: #FFF8E1;
+    border-radius: 24px;
+    padding: 32px 40px;
+    text-align: center;
+    box-shadow: 0 20px 60px rgba(0,0,0,.3);
+    border: 4px solid #FF9800;
+    max-width: 380px;
+    animation: pop .3s ease-out;
+  }
+  .lc-title { font-size: 22px; font-weight: 800; color: #E65100; margin-bottom: 12px; }
+  .lc-stars { font-size: 32px; margin-bottom: 16px; }
+  .lc-info { display: flex; flex-direction: column; gap: 6px; margin-bottom: 16px; font-size: 14px; color: #5D4037; }
+  .lc-info span { font-weight: 700; color: #E65100; }
+  .lc-teaching {
+    background: #fff;
+    border-radius: 12px;
+    padding: 10px 14px;
+    font-size: 12px;
+    color: #8D6E63;
+    margin-bottom: 18px;
+    border: 2px dashed #FFB74D;
+  }
+  .lc-buttons { display: flex; gap: 10px; justify-content: center; }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    top: 68px; left: 50%;
+    transform: translateX(-50%) translateY(-8px);
+    background: #fff;
+    border: 3px solid #FF9800;
+    color: #E65100;
+    padding: 10px 22px;
+    border-radius: 999px;
+    font-size: 14px;
+    font-weight: 700;
+    z-index: 4000;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity .3s, transform .3s;
+    box-shadow: 0 6px 20px rgba(255,152,0,.35);
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  ::-webkit-scrollbar { width: 8px; }
+  ::-webkit-scrollbar-track { background: #FFF3E0; }
+  ::-webkit-scrollbar-thumb { background: #FFB74D; border-radius: 4px; }
+
+  /* ========================================================
+     响应式布局 — 处处可玩
+     断点:
+       桌面      >= 1024px  (默认,三列水平游戏区)
+       平板      768-1023px (缩小元素,仍三列)
+       手机横屏  600-767px  (缩小,三列紧凑)
+       手机竖屏  < 600px    (布局切换:垂直堆叠)
+     ======================================================== */
+
+  /* ===== 平板 (768-1023px) ===== */
+  @media (max-width: 1023px) {
+    .menu-logo h1 { font-size: 38px; }
+    .menu-logo .paw { font-size: 52px; }
+    .menu-logo { padding: 28px 40px 22px; }
+    .menu-buttons { width: 220px; }
+    .menu-btn { padding: 14px 24px; font-size: 16px; }
+
+    .ls-grid { grid-template-columns: repeat(4, 1fr); gap: 10px; }
+    .ls-cell .lv-num { font-size: 18px; }
+    .ls-cell .lv-name { font-size: 9px; }
+
+    .topbar { height: 46px; padding: 0 12px; gap: 8px; }
+    .topbar .stat { padding: 4px 10px; font-size: 12px; }
+    .topbar .stat .val { font-size: 12px; }
+    .level-info { padding: 6px 12px; }
+    .level-info .lv-title { font-size: 12px; }
+    .level-info .lv-meta { font-size: 11px; gap: 8px; }
+    .level-info .timer-bar { min-width: 110px; height: 16px; }
+
+    .game-stage { padding: 8px 12px 0; }
+    .character { width: 90px; height: 116px; }
+    .assembly { width: 140px; max-height: 220px; }
+    .assembly-stack { width: 100px; }
+    .ingredient-layer { width: 84px; height: 84px; }
+    .work-table { width: 170px; }
+    .conveyor { height: 48px; }
+    .speech { max-width: 200px; font-size: 12px; padding: 10px 14px; }
+    .speech .zh { font-size: 11px; }
+    .pantry { max-height: 150px; padding: 8px 12px 10px; }
+    .pantry-grid { grid-template-columns: repeat(auto-fill, minmax(62px, 1fr)); gap: 6px; }
+    .ing .name { font-size: 9px; }
+    .ing .en { font-size: 7px; }
+    .btn { padding: 8px 16px; font-size: 12px; }
+
+    .ach-title { font-size: 22px; }
+    .tp-current .title-name { font-size: 22px; }
+    .ach-stat-card .num { font-size: 22px; }
+    .ach-map { grid-template-columns: repeat(5, 1fr); gap: 8px; }
+  }
+
+  /* ===== 手机横屏 (600-767px) ===== */
+  @media (max-width: 767px) {
+    .menu-logo { padding: 22px 32px 18px; }
+    .menu-logo h1 { font-size: 32px; letter-spacing: 1px; }
+    .menu-logo .paw { font-size: 44px; }
+    .menu-logo .subtitle { font-size: 13px; }
+    .menu-buttons { width: 200px; gap: 10px; }
+    .menu-btn { padding: 12px 20px; font-size: 15px; }
+
+    .ls-header { gap: 10px; margin-bottom: 14px; }
+    .ls-title { font-size: 20px; }
+    .ls-back { width: 38px; height: 38px; font-size: 16px; }
+    .ls-summary .pill { padding: 4px 10px; font-size: 11px; }
+    .ls-grid { grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    .ls-cell { border-radius: 12px; border-width: 2px; }
+    .ls-cell .lv-num { font-size: 16px; }
+    .ls-cell .lv-name { font-size: 8px; }
+    .ls-cell .lv-stars { font-size: 9px; }
+    .ls-stage { padding: 12px; }
+    .ls-stage-title { font-size: 14px; margin-bottom: 8px; }
+
+    .topbar { height: 42px; padding: 0 10px; gap: 6px; }
+    .topbar .back-btn { width: 32px; height: 32px; font-size: 14px; }
+    .topbar .stat { padding: 3px 8px; font-size: 11px; gap: 3px; }
+    .topbar .stat .val { font-size: 11px; }
+    .topbar .audio-btn { width: 32px; height: 32px; }
+    .topbar .audio-btn svg { width: 15px; height: 15px; }
+    .level-info { padding: 5px 10px; gap: 8px; }
+    .level-info .lv-title { font-size: 11px; }
+    .level-info .lv-meta { font-size: 10px; gap: 6px; }
+    .level-info .timer-bar { min-width: 90px; height: 14px; }
+    .timer-text { font-size: 9px; }
+
+    .game-stage { padding: 6px 8px 0; }
+    .belt-zone { grid-template-columns: 1fr 0.9fr 1fr; }
+    .character { width: 76px; height: 100px; border-radius: 12px; border-width: 2px; }
+    .workstation { padding-bottom: 16px; }
+    .workstation-label { font-size: 9px; padding: 2px 8px; }
+    .customer-label { font-size: 9px; padding: 2px 8px; }
+    .assembly { width: 120px; max-height: 180px; }
+    .assembly-stack { width: 88px; }
+    .ingredient-layer { width: 72px; height: 72px; }
+    .work-table { width: 140px; height: 12px; }
+    .conveyor { height: 40px; }
+    .conveyor .roller { width: 28px; height: 28px; }
+    .conveyor .roller.left { left: -14px; }
+    .conveyor .roller.right { right: -14px; }
+    .speech { max-width: 160px; font-size: 11px; padding: 8px 12px; margin-bottom: 8px; border-radius: 16px; }
+    .speech .zh { font-size: 10px; }
+    .speech .zh-lock { font-size: 10px; }
+    .assembly-empty { font-size: 9px; padding: 3px 8px; }
+
+    .controls { gap: 6px; padding: 6px 0 4px; }
+    .btn { padding: 7px 12px; font-size: 11px; border-width: 2px; }
+
+    .pantry { max-height: 130px; padding: 6px 8px 8px; }
+    .pantry-title { font-size: 10px; margin-bottom: 4px; }
+    .pantry-grid { grid-template-columns: repeat(auto-fill, minmax(54px, 1fr)); gap: 5px; }
+    .ing { padding: 2px; border-radius: 10px; }
+    .ing .name { font-size: 8px; }
+    .ing .en { font-size: 7px; }
+
+    .ach-header { gap: 10px; margin-bottom: 14px; }
+    .ach-title { font-size: 18px; }
+    .title-progress { padding: 14px; margin-bottom: 14px; }
+    .tp-current .title-name { font-size: 18px; }
+    .tp-dot { width: 22px; height: 22px; font-size: 9px; }
+    .tp-name { font-size: 8px; }
+    .ach-stats { grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .ach-stat-card { padding: 10px; border-radius: 12px; }
+    .ach-stat-card .num { font-size: 18px; }
+    .ach-stat-card .lbl { font-size: 10px; }
+    .ach-section-title { font-size: 14px; margin-bottom: 8px; }
+    .ach-map { grid-template-columns: repeat(5, 1fr); gap: 6px; }
+    .ach-node { border-radius: 10px; }
+    .ach-node .ach-lv { font-size: 12px; }
+    .ach-node .ach-stars { font-size: 9px; }
+
+    .wangcai-panel { max-width: 400px; max-height: 80vh; }
+    .wangcai-msg { font-size: 12px; padding: 8px 12px; }
+    .wangcai-input-row input { font-size: 12px; padding: 6px 10px; }
+
+    .global-audio-btn { width: 38px; height: 38px; bottom: 12px; right: 12px; }
+    .global-audio-btn svg { width: 17px; height: 17px; }
+
+    .start-card { padding: 28px 40px; }
+    .start-card h2 { font-size: 20px; }
+    .start-card .paw { font-size: 40px; }
+    .start-card .tap-hint { padding: 10px 24px; font-size: 14px; }
+  }
+
+  /* ===== 手机竖屏 (<600px) — 布局切换 ===== */
+  @media (max-width: 599px) {
+    /* 游戏视图:三列水平 → 垂直堆叠 */
+    #gameView { flex-direction: column; }
+    .game-stage { padding: 4px 6px 0; }
+    .belt-zone {
+      display: flex;
+      flex-direction: column;
+      grid-template-columns: none;
+      gap: 2px;
+      padding: 2px 0;
+    }
+    /* 顺序: 顾客(上) → 传送带(中) → 工作台(下) */
+    .belt-zone .customer-spot { order: 1; padding-bottom: 4px; min-height: 90px; }
+    .belt-zone .conveyor { order: 2; height: 28px; }
+    .belt-zone .workstation { order: 3; padding-bottom: 4px; }
+
+    .customer-spot { flex-direction: row !important; align-items: center; justify-content: center; gap: 8px; }
+    .customer-label { position: static; font-size: 0; padding: 0; background: none; border: none; }
+    .speech { max-width: 55%; font-size: 10px; padding: 6px 10px; margin-bottom: 0; border-radius: 14px; }
+    .speech .zh { font-size: 9px; }
+    .speech .zh-lock { font-size: 9px; }
+    .character { width: 56px; height: 76px; border-radius: 10px; border-width: 2px; }
+    .character.empty::after { font-size: 9px; }
+
+    .conveyor { height: 26px; }
+    .conveyor .roller { width: 22px; height: 22px; }
+    .conveyor .roller.left { left: -11px; }
+    .conveyor .roller.right { right: -11px; }
+
+    .workstation { padding-bottom: 2px; }
+    .workstation-label { display: none; }
+    .assembly { width: 100px; max-height: 130px; }
+    .assembly-stack { width: 76px; }
+    .ingredient-layer { width: 60px; height: 60px; }
+    .work-table { width: 110px; height: 10px; }
+    .assembly-empty { font-size: 8px; padding: 2px 6px; }
+    .assembly.sending { transform: translateY(-180%); }
+    .assembly.sent { transform: translateY(-180%) scale(.4); }
+
+    .controls { gap: 4px; padding: 4px 0 2px; flex-wrap: wrap; }
+    .btn { padding: 6px 10px; font-size: 10px; flex: 1; min-width: 60px; }
+
+    .pantry { max-height: 110px; padding: 4px 6px 6px; }
+    .pantry-title { font-size: 9px; margin-bottom: 3px; }
+    .pantry-grid { grid-template-columns: repeat(auto-fill, minmax(48px, 1fr)); gap: 4px; }
+    .ing { padding: 2px; border-radius: 8px; }
+    .ing .name { font-size: 7px; }
+    .ing .en { font-size: 6px; }
+
+    /* 主菜单 */
+    #menuView { padding: 20px 12px; gap: 20px; }
+    .menu-logo { padding: 18px 24px 14px; border-radius: 24px; border-width: 3px; }
+    .menu-logo::before, .menu-logo::after { font-size: 16px; }
+    .menu-logo .paw { font-size: 36px; }
+    .menu-logo h1 { font-size: 24px; letter-spacing: 1px; }
+    .menu-logo .subtitle { font-size: 11px; padding: 3px 12px; }
+    .menu-buttons { width: 180px; gap: 8px; }
+    .menu-btn { padding: 11px 18px; font-size: 14px; border-width: 2px; }
+    .menu-footer { font-size: 10px; }
+
+    /* 关卡选择: 4列 → 2列 */
+    #levelSelectView { padding: 12px; }
+    .ls-header { gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
+    .ls-title { font-size: 17px; }
+    .ls-back { width: 34px; height: 34px; font-size: 14px; }
+    .ls-summary { margin-left: 0; width: 100%; gap: 6px; }
+    .ls-summary .pill { padding: 3px 8px; font-size: 10px; }
+    .ls-stages { gap: 14px; }
+    .ls-stage { padding: 10px; border-radius: 12px; }
+    .ls-stage-title { font-size: 12px; margin-bottom: 6px; }
+    .ls-stage-title .badge { font-size: 9px; padding: 1px 7px; }
+    .ls-grid { grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .ls-cell { border-radius: 12px; }
+    .ls-cell .lv-num { font-size: 18px; }
+    .ls-cell .lv-name { font-size: 9px; }
+    .ls-cell .lv-stars { font-size: 10px; }
+    .ls-cell .lock-icon { font-size: 16px; }
+
+    /* 成就页 */
+    #achievementView { padding: 12px; }
+    .ach-header { gap: 8px; margin-bottom: 10px; }
+    .ach-title { font-size: 16px; }
+    .title-progress { padding: 12px; margin-bottom: 12px; border-radius: 12px; }
+    .tp-current { margin-bottom: 10px; }
+    .tp-current .label { font-size: 10px; }
+    .tp-current .title-name { font-size: 16px; }
+    .tp-track { padding: 0 4px; }
+    .tp-dot { width: 20px; height: 20px; font-size: 8px; border-width: 2px; }
+    .tp-name { font-size: 7px; }
+    .ach-stats { grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 12px; }
+    .ach-stat-card { padding: 8px; border-radius: 10px; }
+    .ach-stat-card .num { font-size: 16px; }
+    .ach-stat-card .lbl { font-size: 9px; }
+    .ach-section-title { font-size: 12px; margin-bottom: 6px; }
+    .ach-map { grid-template-columns: repeat(4, 1fr); gap: 5px; }
+    .ach-node { border-radius: 8px; padding: 4px; }
+    .ach-node .ach-lv { font-size: 11px; }
+    .ach-node .ach-stars { font-size: 8px; }
+
+    /* 旺财面板 */
+    .wangcai-panel { width: 94%; max-width: none; max-height: 85vh; border-radius: 16px; }
+    .wangcai-header { padding: 10px 12px; }
+    .wangcai-avatar { font-size: 22px; }
+    .wangcai-name { font-size: 13px; }
+    .wangcai-chat { padding: 12px; min-height: 140px; gap: 8px; }
+    .wangcai-msg { font-size: 11px; padding: 7px 10px; max-width: 88%; }
+    .wangcai-input-row { padding: 8px 10px; gap: 6px; }
+    .wangcai-input-row input { font-size: 11px; padding: 6px 8px; }
+    .wangcai-input-row .btn { padding: 6px 10px; font-size: 11px; }
+
+    /* 关卡完成弹窗 */
+    .lc-panel { width: 92%; max-width: none; padding: 16px; border-radius: 18px; }
+    .lc-title { font-size: 20px; }
+    .lc-info { font-size: 12px; }
+
+    /* 启动遮罩 */
+    .start-card { padding: 24px 28px; border-radius: 22px; }
+    .start-card h2 { font-size: 18px; }
+    .start-card p { font-size: 12px; }
+    .start-card .paw { font-size: 36px; }
+    .start-card .tap-hint { padding: 9px 20px; font-size: 13px; }
+
+    .global-audio-btn { width: 36px; height: 36px; bottom: 10px; right: 10px; }
+    .global-audio-btn svg { width: 16px; height: 16px; }
+  }
+
+  /* ===== 超小屏 (<360px) ===== */
+  @media (max-width: 359px) {
+    .menu-logo h1 { font-size: 20px; }
+    .menu-logo .paw { font-size: 30px; }
+    .menu-buttons { width: 160px; }
+    .menu-btn { padding: 10px 14px; font-size: 13px; }
+    .speech { max-width: 52%; font-size: 9px; padding: 5px 8px; }
+    .character { width: 48px; height: 66px; }
+    .assembly { width: 86px; max-height: 110px; }
+    .ingredient-layer { width: 52px; height: 52px; }
+    .pantry-grid { grid-template-columns: repeat(auto-fill, minmax(42px, 1fr)); }
+    .ach-map { grid-template-columns: repeat(3, 1fr); }
+  }
+
+  /* ===== 触摸设备优化 ===== */
+  @media (hover: none) and (pointer: coarse) {
+    /* 禁用 hover 效果,改为 active 反馈 */
+    .menu-btn:hover { transform: none; box-shadow: 0 6px 16px rgba(255,152,0,.35); }
+    .ls-cell:hover:not(.locked) { transform: none; }
+    .ls-back:hover { transform: none; }
+    .topbar .back-btn:hover { transform: none; }
+    .topbar .audio-btn:hover { transform: none; }
+    .global-audio-btn:hover { transform: none; }
+    .ing:hover { transform: none; border-color: #FFE0B2; box-shadow: 0 2px 6px rgba(255,152,0,.12); }
+    .ingredient-layer:hover { filter: drop-shadow(0 3px 5px rgba(93,64,39,.25)); z-index: auto !important; }
+    .btn:hover:not(:disabled) { transform: none; }
+
+    /* 增大触摸目标 */
+    .btn { padding: 10px 16px; }
+    .ls-back, .topbar .back-btn { width: 44px; height: 44px; }
+    .wangcai-close { padding: 8px 12px; }
+  }
+
+  /* ===== 横屏手机优化 (高度小) ===== */
+  @media (max-height: 500px) and (orientation: landscape) {
+    .menu-logo { padding: 14px 28px 10px; }
+    .menu-logo .paw { font-size: 32px; }
+    .menu-logo h1 { font-size: 24px; margin-top: 2px; }
+    .menu-logo .subtitle { font-size: 11px; margin-top: 4px; }
+    .menu-buttons { width: 180px; gap: 6px; }
+    .menu-btn { padding: 10px 16px; font-size: 14px; }
+    #menuView { gap: 14px; padding: 12px; }
+
+    .pantry { max-height: 90px; }
+    .game-stage { padding: 4px 8px 0; }
+    .character { height: 80px; }
+    .assembly { max-height: 120px; }
+    .speech { margin-bottom: 4px; padding: 6px 10px; font-size: 10px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- 启动遮罩:点击后激活音频(解决浏览器自动播放限制) -->
+<div class="start-overlay" id="startOverlay">
+  <div class="start-card">
+    <div class="paw">🐾</div>
+    <h2>旺财的汉堡店</h2>
+    <p>开一家属于自己的汉堡店!</p>
+    <div class="tap-hint">点击进入</div>
+  </div>
+</div>
+
+<!-- 全局音频按钮(所有视图可见) -->
+<button class="global-audio-btn" id="globalAudioBtn" title="开关音乐">
+  <svg id="globalAudioIcon" viewBox="0 0 24 24" fill="none" stroke="#E65100" stroke-width="2"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+</button>
+
+<!-- 背景层 -->
+<div class="bg-layer">
+  <img src="https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=bright%20cozy%20cartoon%20burger%20shop%20interior%2C%20cheerful%20warm%20colors%2C%20pastel%20tone%2C%20cute%20mole%20manor%20style%2C%20soft%20rounded%20shapes%2C%20sunny%20day%2C%20wooden%20counter%2C%20colorful%20menu%20board%2C%20plants%2C%203D%20chibi%20cartoon%20render%2C%20children%20game%20art%2C%20no%20people%2C%20no%20characters&image_size=landscape_16_9" alt="">
+</div>
+
+<!-- ============ 主菜单视图 ============ -->
+<section class="view active" id="menuView">
+  <div class="menu-logo">
+    <div class="paw">🐾</div>
+    <h1>旺财的汉堡店</h1>
+    <div class="subtitle">开一家属于自己的汉堡店!</div>
+  </div>
+  <div class="menu-buttons">
+    <button class="menu-btn" id="menuStartBtn">开始游戏</button>
+    <button class="menu-btn ghost" id="menuAchBtn">成就 & 头衔</button>
+  </div>
+  <div class="menu-footer">🐾 汪汪! · TRAE Demo</div>
+</section>
+
+<!-- ============ 关卡选择视图 ============ -->
+<section class="view" id="levelSelectView">
+  <div class="ls-header">
+    <button class="ls-back" id="lsBackBtn" title="返回主菜单">←</button>
+    <div class="ls-title">选择关卡</div>
+    <div class="ls-summary">
+      <div class="pill">已通关 <span class="v" id="lsCleared">0</span>/20</div>
+      <div class="pill">总星数 <span class="v" id="lsStars">0</span>/60</div>
+    </div>
+  </div>
+  <div class="ls-stages" id="lsStages"></div>
+</section>
+
+<!-- ============ 游戏视图 ============ -->
+<section class="view" id="gameView">
+  <!-- 顶栏 -->
+  <div class="topbar">
+    <button class="back-btn" id="gameBackBtn" title="返回选关">←</button>
+    <div class="stats">
+      <div class="stat" title="金币">
+        <span>💰</span>
+        <span class="val" id="coins">30</span>
+      </div>
+      <div class="stat" title="关卡">
+        Lv<span class="val" id="levelDisplay">1</span>
+      </div>
+      <div class="stat" title="头衔">
+        <span class="val" id="titleDisplay" style="font-size:11px">实习员工</span>
+      </div>
+    </div>
+    <button class="audio-btn" id="audioBtn" title="开关音乐">
+      <svg id="audioIcon" viewBox="0 0 24 24" fill="none" stroke="#E65100" stroke-width="2"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+    </button>
+  </div>
+
+  <!-- 关卡信息条 -->
+  <div class="level-info">
+    <div class="lv-title" id="levelTitle">第一关</div>
+    <div class="lv-meta">
+      <span id="levelDiff">★</span>
+      <span id="levelStage">入门关卡</span>
+      <span id="levelTarget">目标: 45 金币</span>
+    </div>
+    <div class="timer-bar hidden" id="timerBar">
+      <div class="timer-fill" id="timerFill"></div>
+      <span class="timer-text" id="timerText"></span>
+    </div>
+  </div>
+
+  <!-- 游戏舞台 -->
+  <div class="game-stage">
+    <div class="belt-zone">
+      <!-- 工作台 -->
+      <div class="workstation">
+        <div class="workstation-label">工作台</div>
+        <div class="assembly" id="assembly">
+          <div class="assembly-stack" id="assemblyStack"></div>
+          <div class="assembly-empty" id="assemblyEmpty">↑ 放食材 ↑</div>
+        </div>
+        <div class="work-table"></div>
+      </div>
+      <!-- 传送带 -->
+      <div class="conveyor idle" id="conveyor">
+        <div class="roller left"></div>
+        <div class="roller right"></div>
+      </div>
+      <!-- 客户立绘 -->
+      <div class="customer-spot">
+        <div class="customer-label">顾客</div>
+        <div class="speech hidden" id="speech" onclick="skipTypewriter()">
+          <div class="en" id="orderEn"></div>
+          <div class="zh" id="orderZh"></div>
+          <div class="zh-lock" id="zhLock">🔒 问旺财查看翻译</div>
+        </div>
+        <div class="character empty" id="customer"></div>
+      </div>
+    </div>
+    <!-- 控制按钮 -->
+    <div class="controls">
+      <button class="btn ghost" id="nextBtn">下一位顾客</button>
+      <button class="btn danger" id="askBtn" disabled>问旺财</button>
+      <button class="btn ghost" id="clearBtn">清空</button>
+      <button class="btn" id="serveBtn" disabled>出品</button>
+    </div>
+  </div>
+
+  <!-- 食材仓库 -->
+  <div class="pantry">
+    <div class="pantry-title">— 点击食材放入工作台 —</div>
+    <div class="pantry-grid" id="pantryGrid"></div>
+  </div>
+</section>
+
+<!-- ============ 成就视图 ============ -->
+<section class="view" id="achievementView">
+  <div class="ach-header">
+    <button class="ls-back" id="achBackBtn" title="返回主菜单">←</button>
+    <div class="ach-title">成就 & 头衔</div>
+  </div>
+
+  <!-- 头衔进度 -->
+  <div class="title-progress">
+    <div class="tp-current">
+      <div class="label">当前头衔</div>
+      <div class="title-name" id="achCurrentTitle">实习员工</div>
+    </div>
+    <div class="tp-track" id="titleTrack"></div>
+  </div>
+
+  <!-- 统计 -->
+  <div class="ach-stats">
+    <div class="ach-stat-card">
+      <div class="num" id="achCleared">0</div>
+      <div class="lbl">关卡通过</div>
+    </div>
+    <div class="ach-stat-card">
+      <div class="num" id="achStars">0</div>
+      <div class="lbl">总星数</div>
+    </div>
+    <div class="ach-stat-card">
+      <div class="num" id="achCoins">30</div>
+      <div class="lbl">当前金币</div>
+    </div>
+  </div>
+
+  <!-- 关卡星数总览 -->
+  <div class="ach-section-title">关卡星数总览</div>
+  <div class="ach-map" id="achMap"></div>
+</section>
+
+<!-- ============ 全局弹窗 ============ -->
+<div class="toast" id="toast"></div>
+
+<!-- 旺财 AI 对话面板 -->
+<div class="wangcai-overlay hidden" id="wangcaiOverlay">
+  <div class="wangcai-panel">
+    <div class="wangcai-header">
+      <div class="wangcai-avatar">🐕</div>
+      <div class="wangcai-name">旺财 · 英语教练</div>
+      <button class="wangcai-close" id="wangcaiClose">✕</button>
+    </div>
+    <div class="wangcai-chat" id="wangcaiChat"></div>
+    <div class="wangcai-input-row">
+      <input type="text" id="wangcaiInput" placeholder="输入问题,比如:fish 是什么意思?" autocomplete="off">
+      <button class="btn" id="wangcaiSend">发送</button>
+    </div>
+  </div>
+</div>
+
+<!-- 关卡完成弹窗 -->
+<div class="level-complete hidden" id="levelComplete">
+  <div class="lc-panel">
+    <div class="lc-title" id="lcTitle">关卡完成!</div>
+    <div class="lc-stars" id="lcStars">⭐⭐⭐</div>
+    <div class="lc-info">
+      <div>营收: <span id="lcCoins">0</span> 金币</div>
+      <div>目标: <span id="lcTarget">0</span> 金币</div>
+      <div>头衔: <span id="lcTitle2">实习员工</span></div>
+    </div>
+    <div class="lc-teaching" id="lcTeaching"></div>
+    <div class="lc-buttons">
+      <button class="btn ghost" id="lcMenu">回主菜单</button>
+      <button class="btn" id="lcNext">下一关</button>
+    </div>
+  </div>
+</div>
+
+<script src="audio.js"></script>
+<script>
+/* ====== 移动端手势优化 ====== */
+// 禁止双击缩放
+let lastTouchEnd = 0;
+document.addEventListener('touchend', (e) => {
+  const now = Date.now();
+  if (now - lastTouchEnd <= 300) { e.preventDefault(); }
+  lastTouchEnd = now;
+}, { passive: false });
+// 禁止双指缩放
+document.addEventListener('gesturestart', e => e.preventDefault());
+// 禁止长按选中文本(已通过 CSS,此处兜底)
+document.addEventListener('selectstart', e => {
+  if (e.target.tagName !== 'INPUT') e.preventDefault();
+});
+
+/* ====== 食材数据 ====== */
+const INGREDIENTS = [
+  { id:"bun_top",    name:"面包顶",   en:"bun top",    src:"assets/buns/top_bun.png",        layerH:20 },
+  { id:"bun_bottom", name:"面包底",   en:"bun bottom", src:"assets/buns/bottom_bun.png",     layerH:16 },
+  { id:"beef",    name:"牛肉饼", en:"beef",    src:"assets/patties/beef_patty.png",    layerH:24 },
+  { id:"chicken", name:"鸡排饼", en:"chicken", src:"assets/patties/chicken_patty.png", layerH:24 },
+  { id:"pork",    name:"猪肉饼", en:"pork",    src:"assets/patties/pork_patty.png",    layerH:24 },
+  { id:"fish",    name:"鱼排饼", en:"fish",    src:"assets/patties/fish_patty.png",    layerH:22 },
+  { id:"vegetable", name:"蔬菜饼", en:"vegetable", src:"assets/patties/veggie_patty.png", layerH:24 },
+  { id:"lettuce", name:"生菜", en:"lettuce", src:"assets/veggies/lettuce.png", layerH:16 },
+  { id:"tomato",  name:"番茄", en:"tomato",  src:"assets/veggies/tomato.png",  layerH:14 },
+  { id:"onion",   name:"洋葱", en:"onion",   src:"assets/veggies/onion.png",   layerH:14 },
+  { id:"cheese",  name:"芝士", en:"cheese",  src:"assets/cheese/cheddar.png",  layerH:12 },
+];
+
+/* ====== 客户立绘 ====== */
+const CHARACTERS = [
+  // —— 狐狸系列(原有素材) ——
+  { name:"小红狐",   src:"assets/foxes/red_fox_casual.png" },
+  { name:"小红狐(正装)", src:"assets/foxes/red_fox_formal.png" },
+  { name:"小耳狐",   src:"assets/foxes/fennec_casual.png" },
+  { name:"小白狐(正装)", src:"assets/foxes/white_fox_formal.png" },
+  // —— 运动狗 ——
+  { name:"运动狗", src:"assets/characters/sport_dog.png" },
+  // —— 学霸兔 ——
+  { name:"学霸兔", src:"assets/characters/nerd_rabbit.png" },
+  // —— 潮流熊 ——
+  { name:"潮流熊", src:"assets/characters/cool_bear.png" },
+  // —— 优雅鹅 ——
+  { name:"优雅鹅", src:"assets/characters/elegant_goose.png" },
+  // —— 慵懒熊猫 ——
+  { name:"慵懒熊猫", src:"assets/characters/lazy_panda.png" },
+  // —— 牛仔仓鼠 ——
+  { name:"牛仔仓鼠", src:"assets/characters/cowboy_hamster.png" },
+  // —— 厨师猪 ——
+  { name:"厨师猪", src:"assets/characters/chef_pig.png" },
+  // —— 海盗鳄鱼 ——
+  { name:"海盗鳄", src:"assets/characters/pirate_crocodile.png" },
+  // —— 摇滚刺猬 ——
+  { name:"摇滚刺猬", src:"assets/characters/rock_hedgehog.png" },
+  // —— 护士鹦鹉 ——
+  { name:"护士鹦鹉", src:"assets/characters/nurse_parrot.png" },
+  // —— 侦探猫头鹰 ——
+  { name:"侦探猫头鹰", src:"assets/characters/detective_owl.png" },
+  // —— 芭蕾猫 ——
+  { name:"芭蕾猫", src:"assets/characters/ballet_cat.png" },
+];
+
+/* ====== 20 关卡数据 ====== */
+const LEVELS = [
+  { id:1, stage:1, title:"第一单", difficulty:"★",
+    en:"Hi! I'd like a **beef** burger with **lettuce** and **cheese**, please!",
+    zh:"你好!我想要一个牛肉汉堡,加生菜和芝士!",
+    items:["bun_bottom","beef","cheese","lettuce","bun_top"],
+    reviewGreat:"Wow, perfect! This is exactly what I wanted!",
+    reviewOk:"Hmm, it's okay I guess.",
+    reviewBad:"Oh no... this isn't what I ordered.",
+    teachingPoint:"beef, lettuce, cheese 三个核心食材词",
+    target:45, customers:3, timed:false, askCost:0 },
+  { id:2, stage:1, title:"番茄鸡排", difficulty:"★",
+    en:"Hello! Can I get a **chicken** burger with **tomato**, please?",
+    zh:"你好!我想要一个鸡肉汉堡,加番茄!",
+    items:["bun_bottom","chicken","tomato","bun_top"],
+    reviewGreat:"Yummy! Just right — thank you so much!",
+    reviewOk:"It's fine, I suppose.",
+    reviewBad:"Oops, this isn't quite right...",
+    teachingPoint:"chicken, tomato — 最简单的两词点单",
+    target:30, customers:3, timed:false, askCost:0 },
+  { id:3, stage:1, title:"鱼排洋葱", difficulty:"★",
+    en:"Hey! I'd like a **fish** burger with **cheese** and **onion**, please!",
+    zh:"嘿!我想要一个鱼排汉堡,加芝士和洋葱!",
+    items:["bun_bottom","fish","cheese","onion","bun_top"],
+    reviewGreat:"Perfect! You got every ingredient!",
+    reviewOk:"Not bad, not bad.",
+    reviewBad:"Hmm, this isn't what I asked for.",
+    teachingPoint:"fish, cheese, onion — 注意 onion(洋葱)不要搞混",
+    target:45, customers:3, timed:false, askCost:0 },
+  { id:4, stage:1, title:"蔬菜汉堡", difficulty:"★",
+    en:"Hi there! Can I have a **vegetable** burger with **lettuce** and **cheese**?",
+    zh:"你好!我想要一个蔬菜汉堡,加生菜和芝士!",
+    items:["bun_bottom","vegetable","cheese","lettuce","bun_top"],
+    reviewGreat:"Lovely! Just what I wanted, thank you!",
+    reviewOk:"It's alright, thanks.",
+    reviewBad:"Oh dear, this isn't right at all.",
+    teachingPoint:"vegetable patty(蔬菜饼)放在肉饼位,不是蔬菜",
+    target:45, customers:3, timed:false, askCost:0 },
+  { id:5, stage:2, title:"新鲜脆爽", difficulty:"★★",
+    en:"Hello! Can I get a **chicken** patty with fresh **lettuce**, crispy **tomato**, and **cheese**?",
+    zh:"你好!我想要一个鸡排饼,加新鲜生菜、脆番茄和芝士!",
+    items:["bun_bottom","chicken","cheese","lettuce","tomato","bun_top"],
+    reviewGreat:"Awesome! Fresh and crispy, just like I said!",
+    reviewOk:"It's pretty good, I guess.",
+    reviewBad:"Nope, this isn't what I ordered.",
+    teachingPoint:"fresh / crispy 是形容词,不影响选材",
+    target:45, customers:3, timed:false, askCost:0 },
+  { id:6, stage:2, title:"烤洋葱牛肉", difficulty:"★★",
+    en:"Hi! I'd like a **beef** burger with grilled **onion**, **cheese**, and **lettuce**, please.",
+    zh:"你好!我想要一个牛肉汉堡,加烤洋葱、芝士和生菜!",
+    items:["bun_bottom","beef","cheese","lettuce","onion","bun_top"],
+    reviewGreat:"Great job! Grilled onions hit the spot!",
+    reviewOk:"Eh, it's okay.",
+    reviewBad:"This isn't what I wanted...",
+    teachingPoint:"grilled 是修饰词,核心是 beef/onion/cheese/lettuce",
+    target:45, customers:3, timed:false, askCost:0 },
+  { id:7, stage:2, title:"满配猪肉", difficulty:"★★",
+    en:"Hey there! Can I have a **pork** burger with **lettuce**, **tomato**, **onion**, and **cheese**?",
+    zh:"嘿!我想要一个猪肉汉堡,加生菜、番茄、洋葱和芝士!",
+    items:["bun_bottom","pork","cheese","lettuce","tomato","onion","bun_top"],
+    reviewGreat:"Fantastic! All my favorite toppings!",
+    reviewOk:"It's fine, I suppose.",
+    reviewBad:"Uh-oh, something's not right.",
+    teachingPoint:"四个食材用 and 连接,全部都要",
+    target:45, customers:3, timed:false, askCost:0 },
+  { id:8, stage:2, title:"全蔬鱼排", difficulty:"★★",
+    en:"Hello! I'd like a **fish** burger with **lettuce**, **tomato**, **onion**, and **cheese**, please!",
+    zh:"你好!我想要一个鱼排汉堡,加生菜、番茄、洋葱和芝士!",
+    items:["bun_bottom","fish","cheese","lettuce","tomato","onion","bun_top"],
+    reviewGreat:"Wonderful! You got every topping right!",
+    reviewOk:"Not too bad.",
+    reviewBad:"Oh no, this is wrong.",
+    teachingPoint:"复习全部蔬菜词,with/and 串联 5 层",
+    target:45, customers:3, timed:false, askCost:0 },
+  { id:9, stage:3, title:"二选一", difficulty:"★★★",
+    en:"I'll have either **beef** or **chicken** with extra **cheese** — you choose! And add **lettuce** and **tomato**.",
+    zh:"我要牛肉或鸡肉二选一,加双份芝士——你决定!再加生菜和番茄。",
+    items:["bun_bottom","beef","cheese","cheese","lettuce","tomato","bun_top"],
+    reviewGreat:"Ooh, you picked beef — great choice! And double cheese, yum!",
+    reviewOk:"It's alright.",
+    reviewBad:"Hmm, that's not quite what I meant.",
+    teachingPoint:"either...or = 二选一(选一个);extra cheese = 芝士两片",
+    target:45, customers:3, timed:false, askCost:2 },
+  { id:10, stage:3, title:"双倍牛肉", difficulty:"★★★",
+    en:"Can I get double **beef** with **lettuce**, **tomato**, **onion**, and **cheese**, please?",
+    zh:"我想要双份牛肉,加生菜、番茄、洋葱和芝士!",
+    items:["bun_bottom","beef","beef","cheese","lettuce","tomato","onion","bun_top"],
+    reviewGreat:"Yes! Double beef, double yum! Perfect!",
+    reviewOk:"It's okay.",
+    reviewBad:"Nope, I wanted DOUBLE beef — two patties!",
+    teachingPoint:"double beef = 牛肉出现两次,不是一片",
+    target:45, customers:3, timed:false, askCost:3 },
+  { id:11, stage:3, title:"我全都要", difficulty:"★★★",
+    en:"I'd like both **beef** and **chicken**, with **cheese**, **lettuce**, **tomato**, and **onion**!",
+    zh:"牛肉和鸡肉我都要,加芝士、生菜、番茄和洋葱!",
+    items:["bun_bottom","beef","chicken","cheese","lettuce","tomato","onion","bun_top"],
+    reviewGreat:"Both meats! You understood 'both' — amazing!",
+    reviewOk:"Not bad.",
+    reviewBad:"I said BOTH meats, not just one!",
+    teachingPoint:"both...and = 两个都要;与 either...or 相反",
+    target:45, customers:3, timed:false, askCost:3 },
+  { id:12, stage:3, title:"双芝鸡排", difficulty:"★★★",
+    en:"Give me a **chicken** burger with extra **cheese**, plus **lettuce**, **tomato**, and **onion**!",
+    zh:"给我一个鸡肉汉堡,加双份芝士,再加生菜、番茄和洋葱!",
+    items:["bun_bottom","chicken","cheese","cheese","lettuce","tomato","onion","bun_top"],
+    reviewGreat:"Double cheese on chicken — you're a pro!",
+    reviewOk:"It's fine.",
+    reviewBad:"I wanted EXTRA cheese, not just one slice!",
+    teachingPoint:"extra cheese = 芝士两片;对比 double beef",
+    target:45, customers:3, timed:false, askCost:3 },
+  { id:13, stage:4, title:"不要洋葱", difficulty:"★★★★",
+    en:"I'd like **beef**, **chicken**, and **pork** with **lettuce**, **tomato**, and **cheese**, but **no onions** please!",
+    zh:"我想要牛肉、鸡肉和猪肉饼,加生菜、番茄和芝士,但不要洋葱!",
+    items:["bun_bottom","beef","chicken","pork","cheese","lettuce","tomato","bun_top"],
+    reviewGreat:"Perfect! No onions, just like I asked!",
+    reviewOk:"It's okay...",
+    reviewBad:"I said NO onions! Did you even read my order?",
+    teachingPoint:"no onions = 排除洋葱;即使食材多,也要注意 no",
+    target:45, customers:3, timed:true, timePerCustomer:40, askCost:3 },
+  { id:14, stage:4, title:"除了鱼", difficulty:"★★★★",
+    en:"Give me everything except **fish** — all other **patties**, all **veggies**, and **cheese**!",
+    zh:"给我除了鱼排以外的所有东西——其他所有肉饼、所有蔬菜和芝士!",
+    items:["bun_bottom","beef","chicken","pork","cheese","lettuce","tomato","onion","bun_top"],
+    reviewGreat:"Whoa, you got everything except fish! Incredible!",
+    reviewOk:"Close enough.",
+    reviewBad:"I said EXCEPT fish — but I wanted everything else!",
+    teachingPoint:"except fish = 排除鱼排;all patties 去掉 fish 剩三个",
+    target:45, customers:3, timed:true, timePerCustomer:45, askCost:3 },
+  { id:15, stage:4, title:"不要肉", difficulty:"★★★★",
+    en:"I want a burger with **no meat** — just a **vegetable** patty, all the **veggies**, and extra **cheese**!",
+    zh:"我想要一个不要肉的汉堡——只要蔬菜饼、所有蔬菜和双份芝士!",
+    items:["bun_bottom","vegetable","cheese","cheese","lettuce","tomato","onion","bun_top"],
+    reviewGreat:"No meat, just veggie goodness — you nailed it!",
+    reviewOk:"It's okay.",
+    reviewBad:"I said NO meat! But I did want the vegetable patty!",
+    teachingPoint:"no meat = 排除所有肉类;vegetable patty 是素饼,保留",
+    target:45, customers:3, timed:true, timePerCustomer:45, askCost:3 },
+  { id:16, stage:4, title:"排除猪肉", difficulty:"★★★★",
+    en:"I'll take all **patties** apart from **pork**, plus all the **veggies** and **cheese**!",
+    zh:"除了猪肉饼,所有肉饼都要,再加所有蔬菜和芝士!",
+    items:["bun_bottom","beef","chicken","fish","cheese","lettuce","tomato","onion","bun_top"],
+    reviewGreat:"All patties but pork — you understood 'apart from' perfectly!",
+    reviewOk:"Close enough.",
+    reviewBad:"I said APART FROM pork — no pork, but everything else!",
+    teachingPoint:"apart from pork = 排除猪肉饼;和 except 同义",
+    target:45, customers:3, timed:true, timePerCustomer:45, askCost:3 },
+  { id:17, stage:5, title:"条件排除", difficulty:"★★★★★",
+    en:"If it's **beef**, I don't want it — but give me all other **patties**, every **veggie**, and **cheese**!",
+    zh:"如果是牛肉,我就不要——但其他所有肉饼、每种蔬菜和芝士都要!",
+    items:["bun_bottom","chicken","pork","fish","cheese","lettuce","tomato","onion","bun_top"],
+    reviewGreat:"No beef, but everything else — you cracked the logic!",
+    reviewOk:"Almost there.",
+    reviewBad:"I said NO beef! But I wanted everything else!",
+    teachingPoint:"条件句+否定:'If it's beef, I don't want it' = 排除 beef",
+    target:45, customers:3, timed:true, timePerCustomer:35, askCost:5 },
+  { id:18, stage:5, title:"不要绿色", difficulty:"★★★★★",
+    en:"I want everything that's not green — **no lettuce**, but all the **patties**, **tomato**, **onion**, and **cheese**!",
+    zh:"我想要所有不是绿色的——不要生菜,但所有肉饼、番茄、洋葱和芝士都要!",
+    items:["bun_bottom","beef","chicken","pork","fish","cheese","tomato","onion","bun_top"],
+    reviewGreat:"You got it — no green stuff, just everything else!",
+    reviewOk:"Pretty close.",
+    reviewBad:"I said NO lettuce! It's the green one!",
+    teachingPoint:"not green = 排除生菜(lettuce 是绿色的);需要语义理解",
+    target:45, customers:3, timed:true, timePerCustomer:35, askCost:5 },
+  { id:19, stage:5, title:"双重排除", difficulty:"★★★★★",
+    en:"I'd like all **patties** but **pork**, all **veggies** but **onion**, and double **cheese**, please!",
+    zh:"我想要所有肉饼但不要猪肉,所有蔬菜但不要洋葱,再加双份芝士!",
+    items:["bun_bottom","beef","chicken","fish","cheese","cheese","lettuce","tomato","bun_top"],
+    reviewGreat:"All patties but pork, all veggies but onion, double cheese — flawless!",
+    reviewOk:"Almost perfect.",
+    reviewBad:"I said NO pork and NO onion — and I wanted double cheese!",
+    teachingPoint:"双重排除:but pork + but onion;double cheese = 两片",
+    target:45, customers:3, timed:true, timePerCustomer:35, askCost:5 },
+  { id:20, stage:5, title:"终极挑战", difficulty:"★★★★★",
+    en:"Grand finale! Every **patty** except **pork** and **fish**, plus a **vegetable** patty; all **veggies** but **onion**; and double **cheese** — think you can handle it?",
+    zh:"终极挑战!除了猪肉和鱼排,每种肉饼都要,再加蔬菜饼;除了洋葱,所有蔬菜都要;芝士双份——你能搞定吗?",
+    items:["bun_bottom","beef","chicken","vegetable","cheese","cheese","lettuce","tomato","bun_top"],
+    reviewGreat:"You handled the grand finale like a true chef! Brilliant!",
+    reviewOk:"So close! Not bad though.",
+    reviewBad:"The finale got you — read it again carefully!",
+    teachingPoint:"综合:except(排除 pork+fish)+ but(排除 onion)+ double cheese",
+    target:45, customers:3, timed:true, timePerCustomer:30, askCost:5 },
+];
+
+/* ====== 头衔系统 ====== */
+const TITLES = [
+  { minLevel:1,  name:"实习员工" },
+  { minLevel:5,  name:"初级店员" },
+  { minLevel:9,  name:"熟练店员" },
+  { minLevel:13, name:"资深店长" },
+  { minLevel:17, name:"金牌店长" },
+  { minLevel:20, name:"汉堡大师" },
+];
+function getTitle(level) {
+  let t = TITLES[0];
+  for (const r of TITLES) if (level >= r.minLevel) t = r;
+  return t.name;
+}
+const STAGE_NAMES = ["", "入门关卡", "复合句型", "选择修饰", "否定排除", "综合挑战"];
+
+/* ====== 旺财 AI 词库 ====== */
+const WORD_DICT = {
+  beef:"牛肉", chicken:"鸡肉", pork:"猪肉", fish:"鱼肉",
+  vegetable:"蔬菜", lettuce:"生菜", tomato:"番茄", onion:"洋葱",
+  cheese:"芝士", bun:"面包", patty:"肉饼", burger:"汉堡",
+  veggie:"蔬菜(口语)", extra:"额外的/多加的", double:"双份的", grilled:"烤的",
+  fresh:"新鲜的", crispy:"脆的",
+  either:"两者之一", or:"或", both:"两者都", and:"和",
+  no:"不要/没有", without:"没有/不含", except:"除...之外",
+  apart:"除...外(apart from)", but:"但是/除...外",
+};
+// 根据英文里的 **加粗词**,在中文翻译里把对应中文也加粗
+function highlightZh(enText, zhText) {
+  // 提取英文里所有加粗词
+  const boldEnWords = [];
+  const re = /\*\*(.+?)\*\*/g;
+  let m;
+  while ((m = re.exec(enText)) !== null) boldEnWords.push(m[1].toLowerCase());
+
+  // 建立 英文加粗词 -> 中文词 的映射(支持复合修饰词如 fresh lettuce)
+  const EN_ZH_PAIRS = {
+    beef:"牛肉", chicken:"鸡肉", pork:"猪肉", fish:"鱼排", fish:"鱼",
+    vegetable:"蔬菜", veggie:"蔬菜", lettuce:"生菜", tomato:"番茄",
+    onion:"洋葱", cheese:"芝士", bun:"面包", patty:"肉饼", burger:"汉堡",
+    extra:"额外的", double:"双份", grilled:"烤的", fresh:"新鲜的", crispy:"脆的",
+    either:"二选一", or:"或", both:"都要", and:"和",
+    no:"不要", without:"不含", except:"除...外", apart:"除...外", but:"除...外",
+  };
+
+  // 对每个加粗词,在中文里找到对应中文并加粗
+  let result = zhText;
+  const usedRanges = []; // 已加粗的范围,避免重叠
+  for (const word of boldEnWords) {
+    const zh = EN_ZH_PAIRS[word];
+    if (!zh) continue;
+    // 在 result 里找 zh,跳过已加粗范围
+    let idx = 0;
+    while ((idx = result.indexOf(zh, idx)) !== -1) {
+      // 检查是否在已加粗范围内
+      const inUsed = usedRanges.some(r => idx >= r.start && idx < r.end);
+      if (!inUsed) {
+        // 检查这个位置是否已被 ** 包围
+        const before = result.substring(Math.max(0, idx - 2), idx);
+        if (before.endsWith("**")) { idx += zh.length; continue; }
+        result = result.substring(0, idx) + "**" + zh + "**" + result.substring(idx + zh.length);
+        usedRanges.push({ start: idx, end: idx + zh.length + 4 });
+        idx += zh.length + 4;
+      } else {
+        idx += zh.length;
+      }
+    }
+  }
+  return result;
+}
+
+function wangcaiReply(userInput) {
+  const input = userInput.toLowerCase().trim();
+  for (const [en, zh] of Object.entries(WORD_DICT)) {
+    if (input.includes(en)) {
+      return `"${en}" 的意思是「${zh}」。\n\n如果想问整句话的意思,可以直接把那句英文发给我哦!`;
+    }
+  }
+  for (const [en, zh] of Object.entries(WORD_DICT)) {
+    if (input.includes(zh)) {
+      return `「${zh}」对应的英文是 "${en}"。试着记住它,下次就能自己读懂订单啦!`;
+    }
+  }
+  if (state.currentOrder) {
+    if (input.includes("订单") || input.includes("意思") || input.includes("翻译")) {
+      return `当前订单的中文意思是:\n${state.currentOrder.zh}\n\n你可以一个词一个词地对照英文来记!`;
+    }
+  }
+  return `好问题!你可以问我具体单词的意思,比如"fish 是什么意思",或者问我"生菜的英文怎么说"。我也可以帮你翻译当前订单哦!`;
+}
+
+/* ====== 状态 ====== */
+const state = {
+  levelIdx: 0,
+  currentLevel: null,
+  coins: 30,
+  startCoins: 30,
+  charIdx: -1,
+  currentOrder: null,
+  assembled: [],
+  askedWangcai: false,
+  servedInLevel: 0,
+  busy: false,
+  levelDone: false,
+  achievements: [],
+  timerRunning: false,
+  timerRemaining: 0,
+  timerInterval: null,
+  timerPaused: false,
+  highestUnlocked: 0,  // 最高解锁关卡索引
+};
+
+/* ====== DOM ====== */
+const $ = id => document.getElementById(id);
+const pantryGrid = $("pantryGrid");
+const assembly = $("assembly");
+const assemblyStack = $("assemblyStack");
+const assemblyEmpty = $("assemblyEmpty");
+const orderEn = $("orderEn");
+const orderZh = $("orderZh");
+const zhLock = $("zhLock");
+const speech = $("speech");
+const conveyor = $("conveyor");
+const customer = $("customer");
+const askBtn = $("askBtn");
+const serveBtn = $("serveBtn");
+const nextBtn = $("nextBtn");
+const clearBtn = $("clearBtn");
+const toast = $("toast");
+const levelTitleEl = $("levelTitle");
+const levelDiffEl = $("levelDiff");
+const levelStageEl = $("levelStage");
+const levelTargetEl = $("levelTarget");
+const timerBar = $("timerBar");
+const timerFill = $("timerFill");
+const timerText = $("timerText");
+const levelDisplay = $("levelDisplay");
+const titleDisplay = $("titleDisplay");
+const wangcaiOverlay = $("wangcaiOverlay");
+const wangcaiChat = $("wangcaiChat");
+const wangcaiInput = $("wangcaiInput");
+const wangcaiSend = $("wangcaiSend");
+const wangcaiClose = $("wangcaiClose");
+const levelCompleteEl = $("levelComplete");
+const lcTitle = $("lcTitle");
+const lcStars = $("lcStars");
+const lcCoins = $("lcCoins");
+const lcTarget = $("lcTarget");
+const lcTitle2 = $("lcTitle2");
+const lcTeaching = $("lcTeaching");
+const lcNext = $("lcNext");
+const lcMenu = $("lcMenu");
+const achMap = $("achMap");
+
+/* ====== 视图切换 ====== */
+function showView(viewId) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  $(viewId).classList.add('active');
+  // 首页/关卡选择/成就页用慢节奏 BGM,游戏内用正常 BGM
+  const isGameView = viewId === 'gameView';
+  const targetMode = isGameView ? 'normal' : 'menu';
+  if (Audio.bgmMode !== targetMode) {
+    Audio.setBgmMode(targetMode);
+  }
+}
+
+/* ====== 渲染食材仓库 ====== */
+function renderPantry() {
+  pantryGrid.innerHTML = "";
+  INGREDIENTS.forEach(ing => {
+    const card = document.createElement("div");
+    card.className = "ing";
+    card.innerHTML = `<img src="${ing.src}" alt="${ing.name}" onerror="this.parentElement.classList.add('placeholder');this.outerHTML='<div style=\\'width:100%;aspect-ratio:1;display:flex;align-items:center;justify-content:center;font-size:24px;\\'>🍽️</div>'"><div class="name">${ing.name}</div><div class="en">${ing.en}</div>`;
+    card.onclick = () => addToAssembly(ing.id);
+    pantryGrid.appendChild(card);
+  });
+}
+
+/* ====== 渲染组装台 ====== */
+function renderAssembly() {
+  assemblyStack.innerHTML = "";
+  assemblyEmpty.style.display = state.assembled.length ? "none" : "block";
+  let offset = 0;
+  state.assembled.forEach((id, i) => {
+    const ing = INGREDIENTS.find(x => x.id === id);
+    if (!ing) return;
+    const layer = document.createElement("div");
+    layer.className = "ingredient-layer new";
+    layer.style.bottom = `${offset}px`;
+    layer.style.transform = `translateX(calc(-50% - ${i*2.5}px))`;
+    layer.style.zIndex = 10 + i;
+    layer.innerHTML = `<img src="${ing.src}" alt="${ing.name}">`;
+    layer.onclick = (e) => { e.stopPropagation(); removeFromAssembly(i); };
+    assemblyStack.appendChild(layer);
+    offset += ing.layerH;
+  });
+  const tilt = Math.min(state.assembled.length * 0.4, 2.5);
+  assemblyStack.style.transform = `rotate(-${tilt}deg)`;
+}
+
+function addToAssembly(id) {
+  if (state.busy) return;
+  if (!state.currentOrder) { showToast("先点击「下一位顾客」接单!"); return; }
+  if (state.assembled.length >= 8) { showToast("工作台已满!"); return; }
+  state.assembled.push(id);
+  renderAssembly();
+  updateButtons();
+  Audio.SFX.drop();
+}
+function removeFromAssembly(idx) {
+  if (state.busy) return;
+  state.assembled.splice(idx, 1);
+  renderAssembly();
+  updateButtons();
+  Audio.SFX.remove();
+}
+
+/* ====== 打字机效果 ====== */
+let typewriterTimer = null;
+let typewriterTarget = null;
+let typewriterFull = "";
+
+function typewriter(el, html, chara = 'customer', onDone = null) {
+  if (typewriterTimer) { clearTimeout(typewriterTimer); typewriterTimer = null; }
+  typewriterTarget = el;
+  typewriterFull = html;
+  const parsed = rebuildChunks(html.replace(/\*\*(.+?)\*\*/g, '\x01$1\x02'));
+  let i = 0;
+  el.innerHTML = "";
+  el.classList.add("typing");
+  function step() {
+    if (el !== typewriterTarget) return;
+    if (i >= parsed.length) {
+      el.classList.remove("typing");
+      typewriterTimer = null;
+      typewriterTarget = null;
+      if (onDone) onDone();
+      return;
+    }
+    const chunk = parsed[i];
+    el.innerHTML = chunk.html + chunk.char;
+    if (/\S/.test(chunk.char)) Audio.SFX.talk(chara);
+    i++;
+    const delay = /[。，,.!?！？]/.test(chunk.char) ? 90 : 38;
+    typewriterTimer = setTimeout(step, delay);
+  }
+  step();
+}
+
+function rebuildChunks(marked) {
+  const chunks = [];
+  let prefix = "";
+  let inBold = false;
+  let boldContent = "";
+  for (let i = 0; i < marked.length; i++) {
+    const ch = marked[i];
+    if (ch === '\x01') { inBold = true; boldContent = ""; continue; }
+    if (ch === '\x02') {
+      inBold = false;
+      prefix += `<span style="color:#E65100;font-weight:800;">${boldContent}</span>`;
+      boldContent = "";
+      continue;
+    }
+    if (inBold) {
+      chunks.push({ char: ch, html: prefix + `<span style="color:#E65100;font-weight:800;">${boldContent}` });
+      boldContent += ch;
+    } else {
+      chunks.push({ char: ch, html: prefix });
+      prefix += ch;
+    }
+  }
+  return chunks;
+}
+
+function skipTypewriter() {
+  if (typewriterTarget && typewriterTimer) {
+    clearTimeout(typewriterTimer);
+    typewriterTimer = null;
+    typewriterTarget.innerHTML = typewriterFull;
+    typewriterTarget.classList.remove("typing");
+    typewriterTarget = null;
+    return true;
+  }
+  return false;
+}
+
+/* ====== 关卡控制 ====== */
+function startLevel(idx) {
+  state.levelIdx = idx;
+  state.currentLevel = LEVELS[idx];
+  state.servedInLevel = 0;
+  state.startCoins = state.coins;
+  state.levelDone = false;
+  state.assembled = [];
+  state.currentOrder = null;
+  state.askedWangcai = false;
+
+  showView('gameView');
+
+  const lv = state.currentLevel;
+  levelTitleEl.textContent = `第 ${lv.id} 关 · ${lv.title}`;
+  levelDiffEl.textContent = lv.difficulty;
+  levelStageEl.textContent = STAGE_NAMES[lv.stage];
+  levelTargetEl.textContent = `目标: ${lv.target} 金币`;
+
+  if (lv.timed) timerBar.classList.remove("hidden");
+  else timerBar.classList.add("hidden");
+
+  updateStats();
+  showToast(`第 ${lv.id} 关: ${lv.title}`);
+  setTimeout(() => nextCustomer(), 600);
+}
+
+/* ====== 计时器 ====== */
+function startTimer() {
+  const lv = state.currentLevel;
+  if (!lv || !lv.timed) return;
+  state.timerRunning = true;
+  state.timerPaused = false;
+  state.timerRemaining = lv.timePerCustomer;
+  updateTimerDisplay();
+  if (state.timerInterval) clearInterval(state.timerInterval);
+  state.timerInterval = setInterval(() => {
+    if (state.timerPaused || state.busy) return;
+    state.timerRemaining -= 0.1;
+    if (state.timerRemaining <= 0) {
+      state.timerRemaining = 0;
+      stopTimer();
+      onTimeout();
+    }
+    updateTimerDisplay();
+  }, 100);
+}
+function stopTimer() {
+  state.timerRunning = false;
+  if (state.timerInterval) { clearInterval(state.timerInterval); state.timerInterval = null; }
+}
+function pauseTimer() { state.timerPaused = true; }
+function resumeTimer() { state.timerPaused = false; }
+function updateTimerDisplay() {
+  const lv = state.currentLevel;
+  if (!lv || !lv.timed) return;
+  const pct = (state.timerRemaining / lv.timePerCustomer) * 100;
+  timerFill.style.width = pct + "%";
+  timerText.textContent = Math.ceil(state.timerRemaining) + "s";
+  timerFill.classList.remove("warn", "danger");
+  if (pct < 30) timerFill.classList.add("danger");
+  else if (pct < 60) timerFill.classList.add("warn");
+}
+function onTimeout() {
+  if (state.busy || !state.currentOrder) return;
+  state.busy = true;
+  state.coins -= 5;
+  showToast("超时!顾客愤怒离开 -5 金币");
+  Audio.SFX.bad();
+  typewriter(orderEn, `<span class="review">"I can't wait anymore! Bye!"</span>`, 'customer');
+  updateStats();
+  setTimeout(() => {
+    customer.classList.add("leaving");
+    Audio.SFX.leave();
+    setTimeout(() => afterCustomerLeaves(), 500);
+  }, 1500);
+}
+
+/* ====== 下一位顾客 ====== */
+function nextCustomer() {
+  if (state.busy || state.levelDone) return;
+  const lv = state.currentLevel;
+  if (state.servedInLevel >= lv.customers) { completeLevel(); return; }
+
+  state.charIdx = (state.charIdx + 1) % CHARACTERS.length;
+  state.currentOrder = { ...lv };
+  state.assembled = [];
+  state.askedWangcai = false;
+
+  customer.classList.remove("leaving", "entering", "empty");
+  customer.innerHTML = `<img src="${CHARACTERS[state.charIdx].src}" alt="${CHARACTERS[state.charIdx].name}" onerror="this.parentElement.classList.add('empty');this.remove();">`;
+  void customer.offsetWidth;
+  customer.classList.add("entering");
+
+  orderZh.classList.add("hidden");
+  orderZh.textContent = "";
+  zhLock.classList.remove("hidden");
+  speech.classList.remove("hidden");
+  typewriter(orderEn, lv.en, 'customer');
+
+  renderAssembly();
+  updateButtons();
+  showToast(`${CHARACTERS[state.charIdx].name} 进店! (${state.servedInLevel + 1}/${lv.customers})`);
+  Audio.SFX.bell();
+
+  if (lv.timed) startTimer();
+}
+
+/* ====== 问旺财 ====== */
+function askWangcai() {
+  if (state.busy || !state.currentOrder || state.askedWangcai) return;
+  const lv = state.currentLevel;
+  const cost = lv.askCost || 0;
+  if (cost > 0 && state.coins < cost) { showToast("金币不够!"); return; }
+
+  state.askedWangcai = true;
+  if (cost > 0) { state.coins -= cost; updateStats(); }
+
+  if (lv.stage <= 3) {
+    zhLock.classList.add("hidden");
+    orderZh.classList.remove("hidden");
+    const highlightedZh = highlightZh(lv.en, lv.zh);
+    typewriter(orderZh, highlightedZh, 'wangcai');
+    showToast(cost > 0 ? `问旺财 -${cost} 金币` : "旺财免费翻译!");
+  } else {
+    openWangcaiPanel(lv);
+    showToast(cost > 0 ? `问旺财 -${cost} 金币` : "旺财已为你翻译!");
+  }
+  updateButtons();
+}
+
+/* ====== 旺财对话面板 ====== */
+function openWangcaiPanel(lv) {
+  wangcaiOverlay.classList.remove("hidden");
+  pauseTimer();
+  wangcaiChat.innerHTML = "";
+  addWangcaiMsg('npc', "Hi! 我是旺财。这句订单的意思是:\n" + lv.zh + "\n\n有不懂的单词可以打字问我哦!");
+  setTimeout(() => wangcaiInput.focus(), 100);
+}
+function closeWangcaiPanel() {
+  wangcaiOverlay.classList.add("hidden");
+  resumeTimer();
+}
+function addWangcaiMsg(role, text) {
+  const msg = document.createElement("div");
+  msg.className = `wangcai-msg ${role}`;
+  msg.textContent = text;
+  wangcaiChat.appendChild(msg);
+  wangcaiChat.scrollTop = wangcaiChat.scrollHeight;
+  Audio.SFX.talk('wangcai');
+}
+function sendWangcaiMsg() {
+  const text = wangcaiInput.value.trim();
+  if (!text) return;
+  addWangcaiMsg('user', text);
+  wangcaiInput.value = "";
+  setTimeout(() => addWangcaiMsg('npc', wangcaiReply(text)), 400);
+}
+
+/* ====== 出品 ====== */
+function serve() {
+  if (state.busy || !state.currentOrder || state.assembled.length === 0) return;
+  stopTimer();
+  const need = state.currentOrder.items;
+  const got = state.assembled;
+  const needCount = {}, gotCount = {};
+  need.forEach(id => needCount[id] = (needCount[id]||0)+1);
+  got.forEach(id => gotCount[id] = (gotCount[id]||0)+1);
+  const perfect = got.length === need.length && got.every((id, i) => id === need[i]);
+  const okCount = got.length === need.length
+    && Object.keys(needCount).every(id => needCount[id] === gotCount[id]);
+
+  state.busy = true;
+  conveyor.classList.remove("idle");
+  conveyor.classList.add("running");
+  assembly.classList.add("sending");
+  showToast("传送中...");
+  Audio.SFX.conveyor();
+
+  setTimeout(() => {
+    assembly.classList.add("sent");
+    let review, reward;
+    if (perfect) {
+      review = state.currentOrder.reviewGreat; reward = 15; Audio.SFX.perfect();
+    } else if (okCount) {
+      review = state.currentOrder.reviewOk; reward = 8; Audio.SFX.success();
+    } else {
+      review = state.currentOrder.reviewBad; reward = 0; Audio.SFX.bad();
+    }
+    orderZh.classList.add("hidden");
+    orderZh.textContent = "";
+    zhLock.classList.add("hidden");
+    state.coins += reward;
+    updateStats();
+    typewriter(orderEn, `<span class="review">"${review}"</span>`, 'customer', () => {
+      // 打字完成后,根据反馈长度停留足够时间让玩家阅读
+      const readTime = Math.max(5000, review.length * 120);
+      setTimeout(() => {
+        customer.classList.add("leaving");
+        Audio.SFX.leave();
+        setTimeout(() => afterCustomerLeaves(), 500);
+      }, readTime);
+    });
+    if (reward > 0) { showToast(`+${reward} 金币!`); Audio.SFX.coin(); }
+    else showToast("顾客不满意...");
+
+    if (state.coins < 0) { setTimeout(() => failLevel(), 2000); return; }
+  }, 900);
+}
+
+function afterCustomerLeaves() {
+  state.servedInLevel++;
+  conveyor.classList.remove("running");
+  conveyor.classList.add("idle");
+  assembly.classList.remove("sending", "sent");
+  state.assembled = [];
+  state.currentOrder = null;
+  state.busy = false;
+  renderAssembly();
+  updateButtons();
+  speech.classList.add("hidden");
+
+  if (state.coins < 0) { failLevel(); return; }
+
+  if (state.servedInLevel >= state.currentLevel.customers) {
+    setTimeout(() => completeLevel(), 500);
+  } else {
+    setTimeout(() => nextCustomer(), 800);
+  }
+}
+
+/* ====== 关卡完成/失败 ====== */
+function completeLevel() {
+  state.levelDone = true;
+  stopTimer();
+  const lv = state.currentLevel;
+  const earnings = state.coins - state.startCoins;
+  let stars;
+  if (earnings >= lv.target) stars = 3;
+  else if (earnings >= lv.target * 0.6) stars = 2;
+  else if (earnings >= 0) stars = 1;
+  else stars = 0;
+
+  state.achievements[state.levelIdx] = Math.max(state.achievements[state.levelIdx] || 0, stars);
+  // 更新最高解锁
+  if (stars > 0 && state.levelIdx >= state.highestUnlocked) {
+    state.highestUnlocked = Math.min(state.levelIdx + 1, LEVELS.length - 1);
+  }
+
+  lcTitle.textContent = stars > 0 ? "关卡完成!" : "关卡失败...";
+  lcStars.textContent = "⭐".repeat(stars) + "☆".repeat(3 - stars);
+  lcCoins.textContent = earnings;
+  lcTarget.textContent = lv.target;
+  lcTitle2.textContent = getTitle(lv.id);
+  lcTeaching.textContent = "📖 " + lv.teachingPoint;
+  lcNext.textContent = lv.id < 20 ? "下一关" : "游戏通关!";
+  levelCompleteEl.classList.remove("hidden");
+  Audio.SFX.newDay();
+}
+function failLevel() {
+  state.levelDone = true;
+  stopTimer();
+  const lv = state.currentLevel;
+  state.achievements[state.levelIdx] = 0;
+  lcTitle.textContent = "破产了!关卡失败...";
+  lcStars.textContent = "☆☆☆";
+  lcCoins.textContent = state.coins - state.startCoins;
+  lcTarget.textContent = lv.target;
+  lcTitle2.textContent = getTitle(lv.id);
+  lcTeaching.textContent = "💡 金币不能为负!少问旺财,多自己理解订单。";
+  lcNext.textContent = "重试本关";
+  levelCompleteEl.classList.remove("hidden");
+  updateStats();
+}
+
+/* ====== 关卡选择视图渲染 ====== */
+function renderLevelSelect() {
+  const stages = $("lsStages");
+  stages.innerHTML = "";
+  let cleared = 0, totalStars = 0;
+  state.achievements.forEach(s => { if (s > 0) cleared++; totalStars += s || 0; });
+  $("lsCleared").textContent = cleared;
+  $("lsStars").textContent = totalStars;
+
+  for (let st = 1; st <= 5; st++) {
+    const stageDiv = document.createElement("div");
+    stageDiv.className = "ls-stage";
+    const stageLevels = LEVELS.filter(l => l.stage === st);
+    stageDiv.innerHTML = `<div class="ls-stage-title">${STAGE_NAMES[st]} <span class="badge">${stageLevels[0].difficulty}</span></div>`;
+    const grid = document.createElement("div");
+    grid.className = "ls-grid";
+    stageLevels.forEach(lv => {
+      const idx = LEVELS.indexOf(lv);
+      const stars = state.achievements[idx] || 0;
+      const isLocked = idx > state.highestUnlocked && stars === 0;
+      const cell = document.createElement("div");
+      cell.className = "ls-cell";
+      if (isLocked) cell.classList.add("locked");
+      if (stars > 0) cell.classList.add("done");
+      cell.innerHTML = isLocked
+        ? `<div class="lock-icon">🔒</div><div class="lv-name">未解锁</div>`
+        : `<div class="lv-num">${lv.id}</div><div class="lv-name">${lv.title}</div><div class="lv-stars">${"⭐".repeat(stars)}${"☆".repeat(3-stars)}</div>`;
+      if (!isLocked) {
+        cell.onclick = () => { Audio.SFX.click(); startLevel(idx); };
+      }
+      grid.appendChild(cell);
+    });
+    stageDiv.appendChild(grid);
+    stages.appendChild(stageDiv);
+  }
+}
+
+/* ====== 成就视图渲染 ====== */
+function renderAchievementView() {
+  // 当前头衔
+  const currentLv = state.currentLevel ? state.currentLevel.id : 1;
+  $("achCurrentTitle").textContent = getTitle(currentLv);
+
+  // 头衔进度轨道
+  const track = $("titleTrack");
+  track.innerHTML = "";
+  TITLES.forEach((t, i) => {
+    const node = document.createElement("div");
+    node.className = "tp-node";
+    const isDone = currentLv >= t.minLevel;
+    const isCurrent = (i === TITLES.length - 1) ? (currentLv >= t.minLevel)
+      : (currentLv >= t.minLevel && currentLv < TITLES[i+1].minLevel);
+    if (isDone) node.classList.add("done");
+    if (isCurrent) node.classList.add("current");
+    node.innerHTML = `<div class="tp-dot">${t.minLevel}</div><div class="tp-name">${t.name}</div>`;
+    track.appendChild(node);
+  });
+  // 进度条宽度
+  const progressIdx = TITLES.findIndex((t, i) =>
+    i === TITLES.length - 1 ? true : currentLv < TITLES[i+1].minLevel
+  );
+  const pct = (progressIdx / (TITLES.length - 1)) * 80 + 10;
+  track.style.setProperty('--progress', pct + '%');
+
+  // 统计
+  let cleared = 0, totalStars = 0;
+  state.achievements.forEach(s => { if (s > 0) cleared++; totalStars += s || 0; });
+  $("achCleared").textContent = cleared;
+  $("achStars").textContent = totalStars;
+  $("achCoins").textContent = state.coins;
+
+  // 关卡星数总览
+  achMap.innerHTML = "";
+  LEVELS.forEach((lv, i) => {
+    const node = document.createElement("div");
+    const stars = state.achievements[i] || 0;
+    const isCurrent = i === state.levelIdx;
+    const isDone = stars > 0;
+    const isLocked = i > state.highestUnlocked && !isDone;
+    node.className = "ach-node";
+    if (isDone) node.classList.add("done");
+    if (isCurrent) node.classList.add("current");
+    if (isLocked) node.classList.add("locked");
+    node.innerHTML = `<div class="ach-lv">${lv.id}</div><div class="ach-stars">${isDone ? "⭐".repeat(stars) : (isLocked ? "🔒" : "·")}</div>`;
+    node.title = `${lv.title} (${lv.difficulty})`;
+    achMap.appendChild(node);
+  });
+}
+
+/* ====== 工具 ====== */
+function updateButtons() {
+  const lv = state.currentLevel;
+  const cost = lv ? (lv.askCost || 0) : 0;
+  askBtn.disabled = state.busy || !state.currentOrder || state.askedWangcai || (cost > 0 && state.coins < cost);
+  askBtn.textContent = cost > 0 ? `问旺财 (-${cost})` : "问旺财 (免费)";
+  serveBtn.disabled = state.busy || !state.currentOrder || state.assembled.length === 0;
+  nextBtn.disabled = state.busy || state.levelDone;
+  clearBtn.disabled = state.busy;
+}
+function updateStats() {
+  $("coins").textContent = state.coins;
+  const lvId = state.currentLevel ? state.currentLevel.id : 1;
+  levelDisplay.textContent = lvId;
+  titleDisplay.textContent = getTitle(lvId);
+  updateButtons();
+}
+let toastTimer;
+function showToast(msg) {
+  toast.textContent = msg;
+  toast.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toast.classList.remove("show"), 2000);
+}
+
+/* ====== 事件 ====== */
+// 主菜单
+$("menuStartBtn").onclick = () => { Audio.SFX.click(); renderLevelSelect(); showView('levelSelectView'); };
+$("menuAchBtn").onclick = () => { Audio.SFX.click(); renderAchievementView(); showView('achievementView'); };
+// 关卡选择
+$("lsBackBtn").onclick = () => { Audio.SFX.click(); showView('menuView'); };
+// 游戏
+$("gameBackBtn").onclick = () => {
+  Audio.SFX.click();
+  stopTimer();
+  state.busy = false;
+  state.levelDone = true;
+  renderLevelSelect();
+  showView('levelSelectView');
+};
+// 成就
+$("achBackBtn").onclick = () => { Audio.SFX.click(); showView('menuView'); };
+
+// 游戏控制
+nextBtn.onclick = () => { Audio.SFX.click(); nextCustomer(); };
+askBtn.onclick = () => { Audio.SFX.click(); askWangcai(); };
+serveBtn.onclick = () => { Audio.SFX.click(); serve(); };
+clearBtn.onclick = () => {
+  if (state.busy || state.assembled.length === 0) return;
+  Audio.SFX.click();
+  state.assembled = [];
+  renderAssembly();
+  updateButtons();
+};
+// 旺财面板
+wangcaiSend.onclick = () => { Audio.SFX.click(); sendWangcaiMsg(); };
+wangcaiInput.addEventListener("keydown", e => {
+  if (e.key === "Enter") { e.preventDefault(); sendWangcaiMsg(); }
+});
+wangcaiClose.onclick = () => { Audio.SFX.click(); closeWangcaiPanel(); };
+wangcaiOverlay.onclick = (e) => { if (e.target === wangcaiOverlay) closeWangcaiPanel(); };
+// 关卡完成弹窗
+lcNext.onclick = () => {
+  Audio.SFX.click();
+  levelCompleteEl.classList.add("hidden");
+  const lv = state.currentLevel;
+  const earnings = state.coins - state.startCoins;
+  if (earnings < 0) {
+    state.coins = state.startCoins;
+    startLevel(state.levelIdx);
+  } else if (lv.id < 20) {
+    startLevel(state.levelIdx + 1);
+  } else {
+    showToast("🎉 恭喜通关全部 20 关!");
+    renderAchievementView();
+    showView('achievementView');
+  }
+};
+lcMenu.onclick = () => {
+  Audio.SFX.click();
+  levelCompleteEl.classList.add("hidden");
+  renderLevelSelect();
+  showView('levelSelectView');
+};
+
+/* ====== 音频初始化 ====== */
+let audioStarted = false;
+const startOverlay = $("startOverlay");
+const audioIcon = $("audioIcon");
+const globalAudioBtn = $("globalAudioBtn");
+const globalAudioIcon = $("globalAudioIcon");
+const ICON_ON = `<path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/>`;
+const ICON_OFF = `<path d="M11 5L6 9H2v6h4l5 4V5z"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/>`;
+
+function updateAudioIcons() {
+  const muted = Audio.isMuted;
+  audioIcon.innerHTML = muted ? ICON_OFF : ICON_ON;
+  globalAudioIcon.innerHTML = muted ? ICON_OFF : ICON_ON;
+}
+
+async function startAudioOnce() {
+  if (audioStarted) return;
+  audioStarted = true;
+  try {
+    Audio.init();
+    await Audio.resume();
+    Audio.setBgmMode('menu');
+    Audio.startBGM();
+    updateAudioIcons();
+  } catch (e) {
+    console.warn("音频启动失败,下次点击重试", e);
+    audioStarted = false;
+  }
+}
+
+// 启动遮罩:点击后激活音频并进入主菜单
+startOverlay.addEventListener("click", () => {
+  startOverlay.classList.add("hidden");
+  startAudioOnce();
+});
+// 兼容触摸
+startOverlay.addEventListener("touchstart", (e) => {
+  e.preventDefault();
+  startOverlay.classList.add("hidden");
+  startAudioOnce();
+}, { passive: false });
+
+// 全局音频按钮(所有视图可用)
+function toggleAudio() {
+  startAudioOnce();
+  const muted = Audio.toggleMute();
+  updateAudioIcons();
+  if (!muted && !Audio.bgmPlaying) Audio.startBGM();
+}
+audioBtn.onclick = (e) => { e.stopPropagation(); toggleAudio(); };
+globalAudioBtn.onclick = (e) => { e.stopPropagation(); toggleAudio(); };
+
+document.addEventListener("keydown", e => {
+  startAudioOnce();
+  if (e.target.tagName === "INPUT") return;
+  if (!wangcaiOverlay.classList.contains("hidden")) {
+    if (e.key === "Escape") closeWangcaiPanel();
+    return;
+  }
+  if (!levelCompleteEl.classList.contains("hidden")) {
+    if (e.key === "Enter") lcNext.click();
+    return;
+  }
+  // 只在游戏视图中响应游戏快捷键
+  if (!$("gameView").classList.contains("active")) return;
+  if (typewriterTimer && (e.key === " " || e.key === "Enter")) {
+    e.preventDefault();
+    skipTypewriter();
+    return;
+  }
+  if (e.key === " " || e.key === "Enter") {
+    e.preventDefault();
+    if (state.currentOrder && state.assembled.length > 0 && !state.busy) serve();
+    else if (!state.busy && !state.levelDone) nextCustomer();
+  } else if (e.key === "Escape") {
+    if (!state.busy && state.assembled.length > 0) clearBtn.click();
+  } else if (e.key === "c" || e.key === "C") {
+    if (!askBtn.disabled) askWangcai();
+  }
+});
+
+/* ====== 初始化 ====== */
+renderPantry();
+renderAssembly();
+updateStats();
+</script>
+
+</body>
+</html>
